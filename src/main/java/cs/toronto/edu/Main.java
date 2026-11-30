@@ -5,11 +5,13 @@ import java.sql.DriverManager;
 import java.sql.Statement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.Scanner;
 
 public class Main {
     public static void main(String[] args) {
         Connection conn = null;
         Statement stmt = null;
+        Scanner scanner = new Scanner(System.in);
 
         try {
             // 
@@ -30,6 +32,16 @@ public class Main {
             //
             //
             stmt = conn.createStatement();
+
+            // start user loop
+            
+            runMenu(conn, scanner);
+
+
+
+
+
+
 
             //
             // Create SQL statement to insert a tuple
@@ -72,5 +84,44 @@ public class Main {
                 e.printStackTrace();
             }
         }
+    }
+
+    private static void runMenu(Connection con, Scanner scanner){
+        boolean running = true;
+            while (running) {
+                showMenu();
+
+                if (!scanner.hasNextLine()){
+                    return;
+                }
+
+
+                String option = scanner.nextLine().trim();
+
+                switch(option){
+                    case "q" : 
+                        System.out.println("\n\nQuitting ... ");
+                        return;
+                    case "1": 
+                        System.out.println("\n\nOption 1");
+                        break;
+                    case "2":
+                        System.out.println("\n\nOption 2");
+                        break;
+                    default:
+                        System.out.println("\n\nInvalid option");
+                }
+
+
+
+            }
+    }
+
+    private static void showMenu(){
+        System.out.println("Stock-X Interactive Terminal");
+        System.out.println("1. hello");
+        System.out.println("2. hi");
+        System.out.println("q: quit");
+
     }
 }
