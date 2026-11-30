@@ -1,4 +1,6 @@
 # Stock-X
+( currently in progress ! ) 
+
 Build and track the portfolios of you and your friends. 
 
 stack
