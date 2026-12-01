@@ -6,6 +6,9 @@ CREATE TABLE Users (
     PRIMARY KEY(userId, email)
 );
 
+ALTER TABLE Users
+    ADD COLUMN IF NOT EXISTS passwordHash TEXT NOT NULL;
+
 
 CREATE TABLE Stock (
     symbol VARCHAR(10) PRIMARY KEY,
