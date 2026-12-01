@@ -1,14 +1,11 @@
 -- check one check two
 CREATE TABLE Users (
-    userId INT,
+    userId INT GENERATED ALWAYS AS IDENTITY,
     username VARCHAR(100),
     email VARCHAR(50),
+    passwordHash TEXT NOT NULL,
     PRIMARY KEY(userId, email)
 );
-
-ALTER TABLE Users
-    ADD COLUMN IF NOT EXISTS passwordHash TEXT NOT NULL;    
-
 
 CREATE TABLE Stock (
     symbol VARCHAR(10) PRIMARY KEY,
