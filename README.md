@@ -53,3 +53,19 @@ mvn exec:java "-Dexec.mainClass=cs.toronto.edu.Main"
 
 to fill the database with the tables created from schema.sql run this in powershell
 ``` Get-Content -Raw .\schema\schema.sql | docker exec -i cscc43-postgres psql -U postgres -d mydb```
+
+
+
+
+# Tasks
+[] register and log in
+[] each user has portfolios
+    they can add stocks and stuff to it? 
+[] each user has stock lists
+    can manage in the same way they manage their portfolios
+[] Analyize and predict the performance of stocks, portfolios and stocklists, based on historical performance
+    a lot but should be chill icl
+[] send friend requests, view and accept friend requests, view and remove existing friends
+[] share stocklists with friends to **request reviews**
+    probably have to update the database here to allow friends to share stocklists
+[] make stock lists public and have publicly avaliable reviews
