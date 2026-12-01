@@ -7,7 +7,7 @@ CREATE TABLE Users (
 );
 
 ALTER TABLE Users
-    ADD COLUMN IF NOT EXISTS passwordHash TEXT NOT NULL;
+    ADD COLUMN IF NOT EXISTS passwordHash TEXT NOT NULL;    
 
 
 CREATE TABLE Stock (
