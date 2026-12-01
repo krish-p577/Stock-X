@@ -3,6 +3,7 @@ CREATE TABLE Users (
     userId INT,
     username VARCHAR(100),
     email VARCHAR(50),
+    password VARCHAR(100) NOT NULL,
     PRIMARY KEY(userId, email)
 );
 
