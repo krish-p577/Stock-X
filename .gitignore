@@ -42,3 +42,6 @@ config.local.properties
 
 # Logs
 *.log
+
+#historical data
+data/
