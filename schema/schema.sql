@@ -3,9 +3,11 @@ CREATE TABLE Users (
     userId INT,
     username VARCHAR(100),
     email VARCHAR(50),
-    password VARCHAR(100) NOT NULL,
     PRIMARY KEY(userId, email)
 );
+
+ALTER TABLE Users
+    ADD COLUMN IF NOT EXISTS passwordHash TEXT NOT NULL;
 
 
 CREATE TABLE Stock (
