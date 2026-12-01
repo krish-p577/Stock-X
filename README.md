@@ -49,3 +49,7 @@ From the directory containing `pom.xml`, run:
 mvn compile
 mvn exec:java "-Dexec.mainClass=cs.toronto.edu.Main"
 ```
+
+
+to fill the database with the tables created from schema.sql run this in powershell
+``` Get-Content -Raw .\schema\schema.sql | docker exec -i cscc43-postgres psql -U postgres -d mydb```
