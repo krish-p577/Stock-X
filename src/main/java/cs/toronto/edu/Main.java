@@ -22,31 +22,26 @@ public class Main {
         try {
             // 
             // Register the PostgreSQL driver
-            //
-            //
             Class.forName("org.postgresql.Driver");
 
             //
             // Connect to the database
-            //
-            //
             conn = DriverManager.getConnection("jdbc:postgresql://127.0.0.1:5433/mydb", "postgres", "postgres");
             System.out.println("Opened database successfully");
 
             //
             // Create a statement object
-            //
-            //
             stmt = conn.createStatement();
 
             // start user loop
-            
-            if (loggedin){
-                runMenu(conn, scanner);
-            }
-            else{
-                loginMenu(conn, scanner);
-            }
+            while (true){
+                if (loggedin){
+                    runMenu(conn, scanner);
+                }
+                else{
+                    loginMenu(conn, scanner);
+
+            }}
 
 
 
@@ -119,6 +114,10 @@ public class Main {
                     case "2":
                         System.out.println("\n\nOption 2");
                         break;
+                    case "3":
+                        System.out.println("\nLogging out!");
+                        loggedin = false;
+                        return;
                     default:
                         System.out.println("\n\nInvalid option");
                 }
@@ -146,6 +145,7 @@ public class Main {
                 switch(option){
                     case "q" : 
                         System.out.println("\nQuitting ... ");
+                        loggedin = false;
                         return;
                     case "1": 
                         System.out.println("\nEnter Username: ");
@@ -164,7 +164,8 @@ public class Main {
                                 if (accounts.next()) {
                                     String name = accounts.getString("username");
                                     System.out.println("\n\nLogging in: " + name);
-                                    runMenu(conn, scanner);
+                                    loggedin = true;
+                                    return;
                                 } else {
                                     System.out.println("\nUsername or Password Incorrect");
                                 }
@@ -213,6 +214,7 @@ public class Main {
         System.out.println("Stock-X Interactive Terminal");
         System.out.println("1. hello");
         System.out.println("2. hi");
+        System.out.println("3. Log out");
         System.out.println("q: quit");
 
     }
