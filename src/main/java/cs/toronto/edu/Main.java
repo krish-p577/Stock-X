@@ -5,6 +5,8 @@ import java.sql.DriverManager;
 import java.util.Scanner;
 
 import cs.toronto.edu.Auth.Login;
+import cs.toronto.edu.Analysis.Analysis;
+
 
 public class Main {
 
@@ -16,12 +18,20 @@ public class Main {
                     "jdbc:postgresql://127.0.0.1:5433/mydb", "postgres", "postgres")) {
                 System.out.println("Opened database successfully");
                 Login login = new Login(conn, scanner);
+                Analysis analysis = new Analysis(conn, scanner);
+
 
                 while (login.run()) {
-                    if (!runMenu(scanner)) {
+
+                    if (!runMenu(scanner, analysis)) {
                         break;
+
+
                     }
+
                 }
+
+
             }
 
             System.out.println("Disconnected from the database");
@@ -32,7 +42,7 @@ public class Main {
     }
 
     // Return true to go back to the login menu, or false to quit.
-    private static boolean runMenu(Scanner scanner) {
+    private static boolean runMenu(Scanner scanner, Analysis analysis) throws java.sql.SQLException {
         while (true) {
             showMenu();
 
@@ -48,7 +58,8 @@ public class Main {
                     System.out.println("\n\nOption 1");
                     break;
                 case "2":
-                    System.out.println("\n\nOption 2");
+                    System.out.println("\n\nOpening analysis menu...\n");
+                    analysis.analysisMenu();
                     break;
                 case "3":
                     System.out.println("\nLogging out!");
@@ -62,7 +73,7 @@ public class Main {
     private static void showMenu() {
         System.out.println("Stock-X Interactive Terminal");
         System.out.println("1. hello");
-        System.out.println("2. hi");
+        System.out.println("2. Run Stock Analysis");
         System.out.println("3. Log out");
         System.out.println("q: quit");
     }
