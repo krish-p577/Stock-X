@@ -10,6 +10,10 @@ public class Login {
     private final Connection conn;
     private final Scanner scanner;
 
+    private CurrentUser currentUser;
+    public CurrentUser getCurrentUser() {
+        return currentUser;
+    }
     public Login(Connection conn, Scanner scanner) {
         this.conn = conn;
         this.scanner = scanner;
@@ -17,6 +21,7 @@ public class Login {
 
     // Return true after a successful login, or false when the user quits.
     public boolean run() throws SQLException {
+        currentUser = null;
         while (true) {
             showMenu();
 
@@ -68,7 +73,7 @@ public class Login {
     }
 
     private boolean authenticate(String username, String password) throws SQLException {
-        String sql = "SELECT username FROM Users WHERE username = ? AND passwordHash = ?";
+        String sql = "SELECT userId, email, username FROM Users WHERE username = ? AND passwordHash = ?";
 
         try (PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setString(1, username);
@@ -76,7 +81,8 @@ public class Login {
 
             try (ResultSet accounts = stmt.executeQuery()) {
                 if (accounts.next()) {
-                    System.out.println("\n\nLogging in: " + accounts.getString("username"));
+                    currentUser = new CurrentUser(accounts.getInt("userId"), accounts.getString("email"), accounts.getString("username"));
+                    System.out.println("\n\nLogging in: " + currentUser.username);
                     return true;
                 }
             }

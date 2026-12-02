@@ -6,7 +6,8 @@ import java.util.Scanner;
 
 import cs.toronto.edu.Auth.Login;
 import cs.toronto.edu.Analysis.Analysis;
-
+import cs.toronto.edu.Portfolio.PortfolioMenu;
+import cs.toronto.edu.Auth.CurrentUser;
 
 public class Main {
 
@@ -22,8 +23,8 @@ public class Main {
 
 
                 while (login.run()) {
-
-                    if (!runMenu(scanner, analysis)) {
+                    CurrentUser user = login.getCurrentUser();
+                    if (!runMenu(scanner, analysis, conn, user)) {
                         break;
 
 
@@ -42,7 +43,7 @@ public class Main {
     }
 
     // Return true to go back to the login menu, or false to quit.
-    private static boolean runMenu(Scanner scanner, Analysis analysis) throws java.sql.SQLException {
+    private static boolean runMenu(Scanner scanner, Analysis analysis, Connection conn, CurrentUser user) throws java.sql.SQLException {
         while (true) {
             showMenu();
 
@@ -62,6 +63,9 @@ public class Main {
                     analysis.analysisMenu();
                     break;
                 case "3":
+                    new PortfolioMenu(conn, scanner, user).run();
+                    break;
+                case "4":
                     System.out.println("\nLogging out!");
                     return true;
                 default:
@@ -74,7 +78,8 @@ public class Main {
         System.out.println("Stock-X Interactive Terminal");
         System.out.println("1. hello");
         System.out.println("2. Run Stock Analysis");
-        System.out.println("3. Log out");
+        System.out.println("3. Manage Portfolios");
+        System.out.println("4. Log out");
         System.out.println("q: quit");
     }
 }

@@ -12,15 +12,15 @@ CREATE TABLE Stock (
 );
 
 CREATE TABLE Stocklist(
-    stocklistId INT PRIMARY KEY,
+    stocklistId INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     visibility INT,
     stocklistName VARCHAR(100)
 );
 
 CREATE TABLE Portfolio(
-    portfolioId INT PRIMARY KEY,
-    portfolioName VARCHAR(100),
-    cashAmount REAL
+    portfolioId INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    portfolioName VARCHAR(100) NOT NULL,
+    cashAmount NUMERIC(14,2) NOT NULL DEFAULT 0 CHECK (cashAmount >=0)
 );
 
 CREATE TABLE Reviews(
@@ -73,7 +73,7 @@ CREATE TABLE portfolioHasStock(
     FOREIGN KEY (portfolioId) REFERENCES Portfolio(portfolioId),
     symbol VARCHAR(10),
     FOREIGN KEY (symbol) REFERENCES Stock(symbol),
-    shares INT,
+    shares INT NOT NULL CHECK (shares > 0),
     PRIMARY KEY (portfolioId, symbol)
 );
 
@@ -82,7 +82,7 @@ CREATE TABLE stocklistHasStock(
     FOREIGN KEY (stocklistId) REFERENCES Stocklist(stocklistId),
     symbol VARCHAR(10),
     FOREIGN KEY (symbol) REFERENCES Stock(symbol),
-    shares INT,
+    shares INT NOT NULL CHECK (shares > 0),
     PRIMARY KEY (stocklistId, symbol)
 );
 
