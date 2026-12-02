@@ -8,8 +8,7 @@ CREATE TABLE Users (
 );
 
 CREATE TABLE Stock (
-    symbol VARCHAR(10) PRIMARY KEY,
-    stockName VARCHAR(100)
+    symbol VARCHAR(10) PRIMARY KEY
 );
 
 CREATE TABLE Stocklist(
@@ -45,7 +44,7 @@ CREATE TABLE stockDailyInfo(
     high REAL,
     low REAL,
     closeAt REAL,
-    volume REAL
+    volume BIGINT
 );
 
 CREATE TABLE Friends(

@@ -55,6 +55,28 @@ to fill the database with the tables created from schema.sql run this in powersh
 ``` Get-Content -Raw .\schema\schema.sql | docker exec -i cscc43-postgres psql -U postgres -d mydb```
 
 
+### Import stock symbols and daily history
+
+After applying `schema.sql`, copy the CSV and import script into the running
+container, then open psql. Run these commands in PowerShell from the project folder.
+
+```powershell
+docker cp .\SP500History.csv cscc43-postgres:/tmp/SP500History.csv
+docker cp .\schema\import_stock_history.sql cscc43-postgres:/tmp/import_stock_history.sql
+docker exec -it cscc43-postgres psql -U postgres -d mydb
+```
+
+At the `mydb=#` prompt, run the import once for this dataset.
+
+```sql
+\set ON_ERROR_STOP on
+\set history_csv /tmp/SP500History.csv
+BEGIN;
+\i /tmp/import_stock_history.sql
+```
+
+If the script succeeds, run `COMMIT;` to save the symbols in `Stock` and the
+daily rows in `stockDailyInfo`. If it reports an error, run `ROLLBACK;`.
 
 
 # Tasks
