@@ -85,6 +85,7 @@ public class Analysis{
                     break;
                 case "6":
                     endTime = startTime.minusYears(10);
+                    break;
                 default:
                     System.out.println("\n\nInvalid option");
                     continue;         
