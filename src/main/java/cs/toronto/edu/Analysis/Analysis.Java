@@ -102,20 +102,24 @@ public class Analysis{
 
     }
 
-    // TODO: change to include symbol in query
     private static void printHistoricInterval(Connection conn, LocalDateTime startTime, LocalDateTime endTime, String symbol) throws SQLException{
-        String sql = "SELECT closeAt FROM stockDailyInfo " + 
-        "WHERE timestamp BETWEEN ? AND ?";
+        String sql = "SELECT closeAt FROM stockDailyInfo " +
+                "WHERE symbol = ? AND timestamp BETWEEN ? AND ?";
 
         try (PreparedStatement stmt = conn.prepareStatement(sql)) {
-            stmt.setObject(1, endTime);
-            stmt.setObject(2, startTime);
+            stmt.setString(1, symbol);
+            stmt.setObject(2, endTime);
+            stmt.setObject(3, startTime);
 
             try (ResultSet datapoints = stmt.executeQuery()) {
-                while (datapoints.next()){
-                    System.out.println(datapoints.getString("closeAt"));
-
+                if (!datapoints.next()) {
+                    System.out.println("No historical closing prices found for " + symbol + " in the selected interval");
+                    return;
                 }
+
+                do {
+                    System.out.println(datapoints.getString("closeAt"));
+                } while (datapoints.next());
             }
         }
 
