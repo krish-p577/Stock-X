@@ -13,8 +13,8 @@ CREATE TABLE Stock (
 
 CREATE TABLE Stocklist(
     stocklistId INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    visibility INT,
-    stocklistName VARCHAR(100)
+    isPublic BOOLEAN NOT NULL DEFAULT FALSE,
+    stocklistName VARCHAR(100) NOT NULL
 );
 
 CREATE TABLE Portfolio(
@@ -101,3 +101,20 @@ CREATE TABLE ownsStocklist(
     email VARCHAR(50) NOT NULL,
     FOREIGN KEY (userId, email) REFERENCES Users(userId, email)
 );
+
+CREATE TABLE newStockDailyInfo(
+    symbol VARCHAR(10),
+    FOREIGN KEY (symbol) REFERENCES Stock(symbol),
+    timestamp TIMESTAMP,
+    PRIMARY KEY(symbol,timestamp),
+    openAt REAL,
+    high REAL,
+    low REAL,
+    closeAt REAL,
+    volume BIGINT
+);
+
+CREATE VIEW allStockDailyInfo AS
+    SELECT symbol, timestamp, openAt, high, low, closeAt, volume FROM stockDailyInfo
+    UNION ALL
+    SELECT symbol, timestamp, openAt, high, low, closeAt, volume FROM newStockDailyInfo;
