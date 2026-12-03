@@ -40,6 +40,9 @@ Thumbs.db
 .env
 config.local.properties
 
+# Local database backups (may contain account data)
+backups/
+
 # Logs
 *.log
 

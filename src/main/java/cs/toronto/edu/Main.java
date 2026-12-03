@@ -17,7 +17,7 @@ import cs.toronto.edu.Stocklist.StocklistMenu;
 
 public class Main {
 
-    public static void main(String[] args) {
+    public static void main(String[] args)  {
         try (Scanner scanner = new Scanner(System.in)) {
             Class.forName("org.postgresql.Driver");
 
@@ -30,18 +30,12 @@ public class Main {
 
                 while (login.run()) {
                     CurrentUser user = login.getCurrentUser();
-                    if (!runMenu(scanner, analysis, conn, user)) {
                     Friends friends = new Friends(conn, scanner, login.getUserId(), login.getEmail());
 
-                    if (!runMenu(scanner, analysis, friends)) {
+                    if (!runMenu(scanner, analysis, conn, user, friends)) {
                         break;
-
-
                     }
-
                 }
-
-
             }
 
             System.out.println("Disconnected from the database");
