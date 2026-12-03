@@ -9,6 +9,8 @@ import java.util.Scanner;
 public class Login {
     private final Connection conn;
     private final Scanner scanner;
+    private Integer userId;
+    private String email;
 
     public Login(Connection conn, Scanner scanner) {
         this.conn = conn;
@@ -17,6 +19,8 @@ public class Login {
 
     // Return true after a successful login, or false when the user quits.
     public boolean run() throws SQLException {
+        userId = null;
+        email = null;
         while (true) {
             showMenu();
 
@@ -62,13 +66,27 @@ public class Login {
         }
     }
 
+    public int getUserId() {
+        if (userId == null) {
+            throw new IllegalStateException("No user is signed in");
+        }
+        return userId;
+    }
+
+    public String getEmail() {
+        if (userId == null) {
+            throw new IllegalStateException("No user is signed in");
+        }
+        return email;
+    }
+
     private String readInput(String prompt) {
         System.out.println(prompt);
         return scanner.hasNextLine() ? scanner.nextLine().trim() : null;
     }
 
     private boolean authenticate(String username, String password) throws SQLException {
-        String sql = "SELECT username FROM Users WHERE username = ? AND passwordHash = ?";
+        String sql = "SELECT userId, email, username FROM Users WHERE username = ? AND passwordHash = ?";
 
         try (PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setString(1, username);
@@ -76,6 +94,8 @@ public class Login {
 
             try (ResultSet accounts = stmt.executeQuery()) {
                 if (accounts.next()) {
+                    userId = accounts.getInt("userId");
+                    email = accounts.getString("email");
                     System.out.println("\n\nLogging in: " + accounts.getString("username"));
                     return true;
                 }

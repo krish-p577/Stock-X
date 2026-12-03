@@ -92,15 +92,9 @@ public class Analysis{
         }
         break;
     }
-
         // find the previous data
-
         // TODO:  change to make a graph in TUI
         printHistoricInterval(conn, startTime, endTime, symbol);
-
-
-
-
     }
 
     private static void printHistoricInterval(Connection conn, LocalDateTime startTime, LocalDateTime endTime, String symbol) throws SQLException{
