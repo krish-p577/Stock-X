@@ -9,6 +9,9 @@ import cs.toronto.edu.Analysis.Analysis;
 import cs.toronto.edu.Portfolio.PortfolioMenu;
 import cs.toronto.edu.Auth.CurrentUser;
 
+import cs.toronto.edu.Stock.StockMenu;            
+import cs.toronto.edu.Stocklist.StocklistMenu;    
+
 public class Main {
 
     public static void main(String[] args) {
@@ -66,6 +69,12 @@ public class Main {
                     new PortfolioMenu(conn, scanner, user).run();
                     break;
                 case "4":
+                    new StocklistMenu(conn, scanner, user).run();
+                    break;
+                case "5":
+                    new StockMenu(conn, scanner).run();
+                    break;
+                case "6":
                     System.out.println("\nLogging out!");
                     return true;
                 default:
@@ -79,7 +88,9 @@ public class Main {
         System.out.println("1. hello");
         System.out.println("2. Run Stock Analysis");
         System.out.println("3. Manage Portfolios");
-        System.out.println("4. Log out");
+        System.out.println("4. Manage Stocklists");
+        System.out.println("5. Manage Stocks");
+        System.out.println("6. Log out");
         System.out.println("q: quit");
     }
 }
