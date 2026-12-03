@@ -6,12 +6,18 @@ import java.util.Scanner;
 
 import cs.toronto.edu.Auth.Login;
 import cs.toronto.edu.Analysis.Analysis;
+import cs.toronto.edu.Portfolio.PortfolioMenu;
+import cs.toronto.edu.Auth.CurrentUser;
+
 import cs.toronto.edu.Friends.Friends;
 
 
+import cs.toronto.edu.Stock.StockMenu;            
+import cs.toronto.edu.Stocklist.StocklistMenu;    
+
 public class Main {
 
-    public static void main(String[] args) {
+    public static void main(String[] args)  {
         try (Scanner scanner = new Scanner(System.in)) {
             Class.forName("org.postgresql.Driver");
 
@@ -23,17 +29,13 @@ public class Main {
 
 
                 while (login.run()) {
+                    CurrentUser user = login.getCurrentUser();
                     Friends friends = new Friends(conn, scanner, login.getUserId(), login.getEmail());
 
-                    if (!runMenu(scanner, analysis, friends)) {
+                    if (!runMenu(scanner, analysis, conn, user, friends)) {
                         break;
-
-
                     }
-
                 }
-
-
             }
 
             System.out.println("Disconnected from the database");
@@ -44,7 +46,7 @@ public class Main {
     }
 
     // Return true to go back to the login menu, or false to quit.
-    private static boolean runMenu(Scanner scanner, Analysis analysis, Friends friends) throws java.sql.SQLException {
+    private static boolean runMenu(Scanner scanner, Analysis analysis, Connection conn, CurrentUser user, Friends friends) throws java.sql.SQLException {
         while (true) {
             showMenu();
 
@@ -65,6 +67,15 @@ public class Main {
                     analysis.analysisMenu();
                     break;
                 case "3":
+                    new PortfolioMenu(conn, scanner, user).run();
+                    break;
+                case "4":
+                    new StocklistMenu(conn, scanner, user).run();
+                    break;
+                case "5":
+                    new StockMenu(conn, scanner).run();
+                    break;
+                case "6":
                     System.out.println("\nLogging out!");
                     return true;
                 default:
@@ -77,7 +88,10 @@ public class Main {
         System.out.println("Stock-X Interactive Terminal");
         System.out.println("1. Friends");
         System.out.println("2. Run Stock Analysis");
-        System.out.println("3. Log out");
+        System.out.println("3. Manage Portfolios");
+        System.out.println("4. Manage Stocklists");
+        System.out.println("5. Manage Stocks");
+        System.out.println("6. Log out");
         System.out.println("q: quit");
     }
 }
