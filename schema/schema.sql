@@ -12,15 +12,15 @@ CREATE TABLE Stock (
 );
 
 CREATE TABLE Stocklist(
-    stocklistId INT PRIMARY KEY,
-    visibility INT,
-    stocklistName VARCHAR(100)
+    stocklistId INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    isPublic BOOLEAN NOT NULL DEFAULT FALSE,
+    stocklistName VARCHAR(100) NOT NULL
 );
 
 CREATE TABLE Portfolio(
-    portfolioId INT PRIMARY KEY,
-    portfolioName VARCHAR(100),
-    cashAmount REAL
+    portfolioId INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    portfolioName VARCHAR(100) NOT NULL,
+    cashAmount NUMERIC(14,2) NOT NULL DEFAULT 0 CHECK (cashAmount >=0)
 );
 
 CREATE TABLE Reviews(
@@ -73,7 +73,7 @@ CREATE TABLE portfolioHasStock(
     FOREIGN KEY (portfolioId) REFERENCES Portfolio(portfolioId),
     symbol VARCHAR(10),
     FOREIGN KEY (symbol) REFERENCES Stock(symbol),
-    shares INT,
+    shares INT NOT NULL CHECK (shares > 0),
     PRIMARY KEY (portfolioId, symbol)
 );
 
@@ -82,7 +82,7 @@ CREATE TABLE stocklistHasStock(
     FOREIGN KEY (stocklistId) REFERENCES Stocklist(stocklistId),
     symbol VARCHAR(10),
     FOREIGN KEY (symbol) REFERENCES Stock(symbol),
-    shares INT,
+    shares INT NOT NULL CHECK (shares > 0),
     PRIMARY KEY (stocklistId, symbol)
 );
 
@@ -101,3 +101,20 @@ CREATE TABLE ownsStocklist(
     email VARCHAR(50) NOT NULL,
     FOREIGN KEY (userId, email) REFERENCES Users(userId, email)
 );
+
+CREATE TABLE newStockDailyInfo(
+    symbol VARCHAR(10),
+    FOREIGN KEY (symbol) REFERENCES Stock(symbol),
+    timestamp TIMESTAMP,
+    PRIMARY KEY(symbol,timestamp),
+    openAt REAL,
+    high REAL,
+    low REAL,
+    closeAt REAL,
+    volume BIGINT
+);
+
+CREATE VIEW allStockDailyInfo AS
+    SELECT symbol, timestamp, openAt, high, low, closeAt, volume FROM stockDailyInfo
+    UNION ALL
+    SELECT symbol, timestamp, openAt, high, low, closeAt, volume FROM newStockDailyInfo;
