@@ -9,6 +9,8 @@ import java.util.Scanner;
 public class Login {
     private final Connection conn;
     private final Scanner scanner;
+    private Integer userId;
+    private String email;
 
     private CurrentUser currentUser;
     public CurrentUser getCurrentUser() {
@@ -22,6 +24,9 @@ public class Login {
     // Return true after a successful login, or false when the user quits.
     public boolean run() throws SQLException {
         currentUser = null;
+        userId = null;
+        email = null;
+
         while (true) {
             showMenu();
 
@@ -67,6 +72,20 @@ public class Login {
         }
     }
 
+    public int getUserId() {
+        if (userId == null) {
+            throw new IllegalStateException("No user is signed in");
+        }
+        return userId;
+    }
+
+    public String getEmail() {
+        if (userId == null) {
+            throw new IllegalStateException("No user is signed in");
+        }
+        return email;
+    }
+
     private String readInput(String prompt) {
         System.out.println(prompt);
         return scanner.hasNextLine() ? scanner.nextLine().trim() : null;
@@ -81,8 +100,12 @@ public class Login {
 
             try (ResultSet accounts = stmt.executeQuery()) {
                 if (accounts.next()) {
+
                     currentUser = new CurrentUser(accounts.getInt("userId"), accounts.getString("email"), accounts.getString("username"));
                     System.out.println("\n\nLogging in: " + currentUser.username);
+                    userId = accounts.getInt("userId");
+                    email = accounts.getString("email");
+                    System.out.println("\n\nLogging in: " + accounts.getString("username"));
                     return true;
                 }
             }
