@@ -1,4 +1,39 @@
 # Stock-X
+
+### Lanterna migration preview
+
+The TUI supports login, registration, portfolio browsing, creating portfolios,
+deposits, withdrawals, buying/selling stocks, cash transfers, and logout.
+The original CLI remains the default while the remaining features migrate.
+From the project directory, launch the preview with:
+
+```text
+mvn compile exec:java "-Dexec.mainClass=cs.toronto.edu.Main" "-Dexec.args=--tui"
+```
+
+The interface uses the Tokyo Night palette with bordered, top-left pages,
+`// action \\` buttons, and an 18-point font in the Swing terminal window.
+Use Tab/Shift+Tab to move between controls, arrow keys to select table rows, and
+Enter to activate buttons or open a portfolio. The portfolio screen provides
+an Active portfolio label and a persistent row highlight. Use Up/Down while the
+table is focused to choose a portfolio, then Tab to its actions. Refresh keeps
+the same portfolio selected by ID. Portfolio and stock-holdings tables have
+their own borders. The portfolio screen also provides
+Refresh, Log out, and Quit actions. On Windows the application explicitly opens
+Lanterna's Swing terminal window, including when launched from PowerShell or an
+IDE. No switch to `javaw` is required. This preview requires a graphical Windows
+desktop; it does not render inside PowerShell or Windows Terminal. On Linux/macOS,
+Lanterna retains its normal terminal detection. For terminal-only use on Windows,
+run with a Linux JDK inside WSL (and configure its database connection as needed).
+
+The `tui` package owns rendering and navigation. Authentication and portfolio
+queries return plain Java values; both interfaces call the same services. Database
+work is serialized on a background worker so the UI remains responsive. Portfolio
+records and operation results live inside `PortfolioService`; the TUI collects
+input and displays results, while that service retains validation and transactions.
+Stocks, Stocklists, Friends, and Analysis are still available through the CLI.
+Run `mvn test` for service and headless interface regression checks.
+
 ( currently in progress ! ) 
 
 Build and track the portfolios of you and your friends. 

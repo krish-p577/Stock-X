@@ -37,12 +37,12 @@ public class PortfolioMenu {
                     int id = service.createPortfolio(scanner.nextLine().trim());
                     System.out.println("Created portfolio " + id);
                     break;
-                case "3": service.depositPortfolio(readInt("Portfolio id:"), readMoney("Amount:")); break;
-                case "4": service.withdrawPortfolio(readInt("Portfolio id:"), readMoney("Amount:")); break;
-                case "5": service.buyStock(readInt("Portfolio id:"), readSymbol(), readInt("Number of shares:")); break;
-                case "6": service.sellStock(readInt("Portfolio id:"), readSymbol(), readInt("Number of shares:")); break;
+                case "3": System.out.println(service.depositPortfolio(readInt("Portfolio id:"), readMoney("Amount:")).message()); break;
+                case "4": System.out.println(service.withdrawPortfolio(readInt("Portfolio id:"), readMoney("Amount:")).message()); break;
+                case "5": System.out.println(service.buyStock(readInt("Portfolio id:"), readSymbol(), readInt("Number of shares:")).message()); break;
+                case "6": System.out.println(service.sellStock(readInt("Portfolio id:"), readSymbol(), readInt("Number of shares:")).message()); break;
                 case "7": service.viewPortfolio(readInt("Portfolio id:")); break;
-                case "8": service.transferCash(readInt("From portfolio id:"), readInt("To portfolio id:"), readMoney("Amount:")); break;
+                case "8": System.out.println(service.transferCash(readInt("From portfolio id:"), readInt("To portfolio id:"), readMoney("Amount:")).message()); break;
                 case "q": return;
                 default: System.out.println("Invalid option");
             }

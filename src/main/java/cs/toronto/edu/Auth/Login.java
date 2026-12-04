@@ -1,8 +1,6 @@
 package cs.toronto.edu.Auth;
 
 import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.Scanner;
 
@@ -92,25 +90,14 @@ public class Login {
     }
 
     private boolean authenticate(String username, String password) throws SQLException {
-        String sql = "SELECT userId, email, username FROM Users WHERE username = ? AND passwordHash = ?";
-
-        try (PreparedStatement stmt = conn.prepareStatement(sql)) {
-            stmt.setString(1, username);
-            stmt.setString(2, password);
-
-            try (ResultSet accounts = stmt.executeQuery()) {
-                if (accounts.next()) {
-
-                    currentUser = new CurrentUser(accounts.getInt("userId"), accounts.getString("email"), accounts.getString("username"));
-                    System.out.println("\n\nLogging in: " + currentUser.username);
-                    userId = accounts.getInt("userId");
-                    email = accounts.getString("email");
-                    System.out.println("\n\nLogging in: " + accounts.getString("username"));
-                    return true;
-                }
-            }
+        var account = new AuthService(conn).authenticate(username, password);
+        if (account.isPresent()) {
+            currentUser = account.get();
+            userId = currentUser.userId;
+            email = currentUser.email;
+            System.out.println("\n\nLogging in: " + currentUser.username);
+            return true;
         }
-
         System.out.println("\nUsername or Password Incorrect");
         return false;
     }

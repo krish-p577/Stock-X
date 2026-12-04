@@ -18,6 +18,10 @@ import cs.toronto.edu.Stocklist.StocklistMenu;
 public class Main {
 
     public static void main(String[] args)  {
+        if (args.length > 0 && "--tui".equals(args[0])) {
+            runTui();
+            return;
+        }
         try (Scanner scanner = new Scanner(System.in)) {
             Class.forName("org.postgresql.Driver");
 
@@ -41,6 +45,16 @@ public class Main {
             System.out.println("Disconnected from the database");
         } catch (Exception e) {
             e.printStackTrace();
+            System.exit(1);
+        }
+    }
+
+    private static void runTui() {
+        try (Connection conn = DriverManager.getConnection(
+                "jdbc:postgresql://127.0.0.1:5433/mydb?connectTimeout=10&socketTimeout=30", "postgres", "postgres")) {
+            new cs.toronto.edu.tui.TuiApplication(conn).run();
+        } catch (Exception e) {
+            System.err.println("Unable to run Stock-X TUI: " + e.getMessage());
             System.exit(1);
         }
     }
