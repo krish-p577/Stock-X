@@ -5,8 +5,15 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.Optional;
 
 public class StockService {
+    public record StockQuote(String symbol, LocalDateTime timestamp, double open, double high,
+                             double low, double close, long volume) { }
+
+    public record OperationResult(boolean success, String message) { }
+
     private final Connection conn;
 
     public StockService(Connection conn){
@@ -52,8 +59,7 @@ public class StockService {
         }
     }
 
-    // Prints the latest day's full stock data for the given stock symbol
-    public void viewStock(String symbol) throws SQLException{
+    public Optional<StockQuote> getLatestStock(String symbol) throws SQLException{
         String sql = "SELECT timestamp, openAt, high, low, closeAt, volume " + 
                     "FROM allStockDailyInfo " +
                     "WHERE symbol = ? " +
@@ -66,31 +72,39 @@ public class StockService {
             stmt.setString(2, symbol);
             try(ResultSet rs = stmt.executeQuery()){
                 if(rs.next()){
-                    System.out.println("Timestamp: " + rs.getObject("timestamp"));
-                    System.out.println("Open: " + rs.getDouble("openAt"));
-                    System.out.println("High: " + rs.getDouble("high"));
-                    System.out.println("Low: " + rs.getDouble("low"));
-                    System.out.println("Close: " + rs.getDouble("closeAt"));
-                    System.out.println("Volume: " + rs.getLong("volume"));
+                    return Optional.of(new StockQuote(symbol, rs.getTimestamp("timestamp").toLocalDateTime(),
+                            rs.getDouble("openAt"), rs.getDouble("high"), rs.getDouble("low"),
+                            rs.getDouble("closeAt"), rs.getLong("volume")));
                 }
+                return Optional.empty();
             }
         }
+    }
 
+    // CLI compatibility: presentation is separate from the shared query.
+    public void viewStock(String symbol) throws SQLException {
+        Optional<StockQuote> result = getLatestStock(symbol);
+        if (result.isEmpty()) return;
+        StockQuote quote = result.get();
+        System.out.println("Timestamp: " + java.sql.Timestamp.valueOf(quote.timestamp()));
+        System.out.println("Open: " + quote.open());
+        System.out.println("High: " + quote.high());
+        System.out.println("Low: " + quote.low());
+        System.out.println("Close: " + quote.close());
+        System.out.println("Volume: " + quote.volume());
     }
 
     // Adds daily stock data
-    public void addDailyData(String symbol, LocalDate day, double open, double high, double low, double close, long volume) throws SQLException {
-        if (open <= 0 || high <= 0 || low <= 0 || close <= 0 || volume < 0) {
-            System.out.println("Prices must be positive and volume cannot be negative.");
-            return;
+    public OperationResult addDailyData(String symbol, LocalDate day, double open, double high, double low, double close, long volume) throws SQLException {
+        if (!Double.isFinite(open) || !Double.isFinite(high) || !Double.isFinite(low) || !Double.isFinite(close)
+                || open <= 0 || high <= 0 || low <= 0 || close <= 0 || volume < 0) {
+            return new OperationResult(false, "Prices must be finite and positive and volume cannot be negative.");
         }
         if (low > high) {
-            System.out.println("Low cannot be greater than high.");
-            return;
+            return new OperationResult(false, "Low cannot be greater than high.");
         }
         if (hasDataForDay(symbol, day)) {
-            System.out.println(symbol + " already has data for " + day + ".");
-            return;
+            return new OperationResult(false, symbol + " already has data for " + day + ".");
         }
 
         String insertStock = "INSERT INTO Stock (symbol) VALUES (?)";
@@ -100,6 +114,7 @@ public class StockService {
 
         conn.setAutoCommit(false);
         try {
+            boolean addedStock = false;
             // A brand new symbol must be added to Stock first,
             // because newStockDailyInfo.symbol references Stock.
             if (!stockExists(symbol)) {
@@ -107,7 +122,7 @@ public class StockService {
                     stmt.setString(1, symbol);
                     stmt.executeUpdate();
                 }
-                System.out.println("Added new stock " + symbol + ".");
+                addedStock = true;
             }
 
             try (PreparedStatement stmt = conn.prepareStatement(insertDay)) {
@@ -122,7 +137,8 @@ public class StockService {
             }
 
             conn.commit();
-            System.out.println("Recorded " + symbol + " for " + day + ".");
+            return new OperationResult(true, (addedStock ? "Added new stock " + symbol + ".\n" : "")
+                    + "Recorded " + symbol + " for " + day + ".");
         } catch (SQLException e) {
             conn.rollback();
             throw e;

@@ -1,4 +1,59 @@
 # Stock-X
+
+### Lanterna migration preview
+
+The TUI supports login, registration, portfolio browsing, creating portfolios,
+deposits, withdrawals, buying/selling stocks, cash transfers, latest stock quotes,
+recording daily stock data, stocklist management, friend requests, and logout.
+The original CLI remains the default while the remaining features migrate.
+From the project directory, launch the preview with:
+
+```text
+mvn compile exec:java "-Dexec.mainClass=cs.toronto.edu.Main" "-Dexec.args=--tui"
+```
+
+The interface uses the Tokyo Night palette with bordered, top-left pages,
+`// action \\` buttons, and an 18-point font in the Swing terminal window.
+After login, choose Portfolios, Stocks, Stocklists, or Friends from the main menu. Back returns to
+that menu; Log out ends the session and Quit closes the application.
+Stocks supports looking up the latest available quote and recording daily data
+for an existing or new symbol. Dates use YYYY-MM-DD; prices must be finite and
+positive, and volume must be a non-negative whole number.
+Stocklists combines owned, shared, and public lists in a bordered table with an
+active-list label. Use Up/Down to choose a list and Tab to move to its actions.
+Owners can add/remove stocks, change visibility, share/unshare with friends, and
+delete a list after confirmation. Shared and public lists owned by others are
+read-only. Create adds a new list; Refresh keeps the active list by ID when possible.
+Friends lets you send a request using a username and email, view received pending
+requests, accept or decline the selected request, and view current friends.
+Request selection uses both the requester's ID and email; refreshed requests
+cannot accidentally target another user at the same table position.
+Use Tab/Shift+Tab to move between controls, arrow keys to select table rows, and
+Enter to activate buttons or open a portfolio. The portfolio screen provides
+an Active portfolio label and a persistent row highlight. Use Up/Down while the
+table is focused to choose a portfolio, then Tab to its actions. Refresh keeps
+the same portfolio selected by ID. Portfolio and stock-holdings tables have
+their own borders. The portfolio screen also provides
+Refresh, Log out, and Quit actions. On Windows the application explicitly opens
+Lanterna's Swing terminal window, including when launched from PowerShell or an
+IDE. No switch to `javaw` is required. This preview requires a graphical Windows
+desktop; it does not render inside PowerShell or Windows Terminal. On Linux/macOS,
+Lanterna retains its normal terminal detection. For terminal-only use on Windows,
+run with a Linux JDK inside WSL (and configure its database connection as needed).
+
+The `tui` package owns rendering and navigation. Authentication and portfolio
+queries return plain Java values; both interfaces call the same services. Database
+work is serialized on a background worker so the UI remains responsive. Portfolio
+records and operation results live inside `PortfolioService`; the TUI collects
+input and displays results, while that service retains validation and transactions.
+Stock quote records and results are nested in `StockService`, sharing the same
+queries and transaction code between the CLI and TUI.
+Stocklist records and outcomes are nested in `StocklistService`; permission checks
+and SQL remain there, while the TUI handles forms, selection and presentation.
+`FriendsService` owns friendship queries and validation, while the existing
+`Friends` class remains the CLI menu. Analysis is still available through the CLI.
+Run `mvn test` for service and headless interface regression checks.
+
 ( currently in progress ! ) 
 
 Build and track the portfolios of you and your friends. 

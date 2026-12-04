@@ -4,7 +4,21 @@ import java.math.BigDecimal;
 import java.sql.*;
 import cs.toronto.edu.Auth.CurrentUser;
 import java.math.RoundingMode;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
 public class PortfolioService {
+    public record PortfolioSummary(int id, String name, BigDecimal cash) { }
+
+    /** Missing prices are represented by null lastClose and marketValue. */
+    public record PortfolioHolding(String symbol, int shares, BigDecimal lastClose, BigDecimal marketValue) { }
+
+    public record PortfolioDetails(PortfolioSummary portfolio, List<PortfolioHolding> holdings, BigDecimal stockTotal) {
+        public PortfolioDetails { holdings = List.copyOf(holdings); }
+    }
+
+    public record OperationResult(boolean success, String message) { }
+
     private final Connection conn;
     private final CurrentUser user;
 
@@ -57,51 +71,55 @@ public class PortfolioService {
             conn.setAutoCommit(true);
         }
     }
-// Prints all the portfolios the current user has
-    public void listPortfolios() throws SQLException {
+    public List<PortfolioSummary> getPortfolios() throws SQLException {
         String sql = "SELECT p.portfolioId, p.portfolioName, p.cashAmount " +
                  "FROM Portfolio p JOIN ownsPortfolio o ON o.portfolioId = p.portfolioId " +
                  "WHERE o.userId = ? AND o.email = ? ORDER BY p.portfolioId";
+        List<PortfolioSummary> portfolios = new ArrayList<>();
         try (PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setInt(1, user.userId);
             stmt.setString(2, user.email);
             try (ResultSet rs = stmt.executeQuery()) {
-                boolean any = false;
                 while (rs.next()) {
-                    any = true;
-                    System.out.printf("[%d] %-20s cash: $%s%n", rs.getInt("portfolioId"), rs.getString("portfolioName"), rs.getBigDecimal("cashAmount"));
+                    portfolios.add(new PortfolioSummary(rs.getInt("portfolioId"),
+                            rs.getString("portfolioName"), rs.getBigDecimal("cashAmount")));
                 }
-                if (!any) System.out.println("You have no portfolios created yet.");
             }
         }
+        return List.copyOf(portfolios);
     }
 
-    public void depositPortfolio(int portfolioId, BigDecimal amount) throws SQLException {
+    // CLI compatibility: presentation stays outside the data-returning operation.
+    public void listPortfolios() throws SQLException {
+        List<PortfolioSummary> portfolios = getPortfolios();
+        for (PortfolioSummary portfolio : portfolios) {
+            System.out.printf("[%d] %-20s cash: $%s%n", portfolio.id(), portfolio.name(), portfolio.cash());
+        }
+        if (portfolios.isEmpty()) System.out.println("You have no portfolios created yet.");
+    }
+
+    public OperationResult depositPortfolio(int portfolioId, BigDecimal amount) throws SQLException {
         if (amount.signum() <= 0) {
-        System.out.println("Amount must be positive.");
-        return;
+            return new OperationResult(false, "Amount must be positive.");
         }
         if (!ownsPortfolio(portfolioId)) {
-            System.out.println("Portfolio not found.");
-            return;
+            return new OperationResult(false, "Portfolio not found.");
         }
         String sql = "UPDATE Portfolio SET cashAmount = cashAmount + ? WHERE portfolioId = ?";
         try (PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setBigDecimal(1, amount);
             stmt.setInt(2, portfolioId);
-            stmt.executeUpdate();
-            System.out.println("Deposited $" + amount);
+            if (stmt.executeUpdate() == 0) return new OperationResult(false, "Portfolio not found.");
+            return new OperationResult(true, "Deposited $" + amount);
         }
     }
 
-    public void withdrawPortfolio(int portfolioId, BigDecimal amount) throws SQLException {
+    public OperationResult withdrawPortfolio(int portfolioId, BigDecimal amount) throws SQLException {
         if (amount.signum() <= 0) {
-            System.out.println("Amount must be positive.");
-            return;
+            return new OperationResult(false, "Amount must be positive.");
         }
         if (!ownsPortfolio(portfolioId)) {
-            System.out.println("Portfolio not found.");
-            return;
+            return new OperationResult(false, "Portfolio not found.");
         }
         String sql = "UPDATE Portfolio SET cashAmount = cashAmount - ? WHERE portfolioId = ? AND cashAmount >= ?";
         try (PreparedStatement stmt = conn.prepareStatement(sql)) {
@@ -109,9 +127,9 @@ public class PortfolioService {
             stmt.setInt(2, portfolioId);
             stmt.setBigDecimal(3, amount);
             if (stmt.executeUpdate() == 0) {
-                System.out.println("Insufficient funds.");
+                return new OperationResult(false, "Insufficient funds.");
             } else {
-            System.out.println("Withdrew $" + amount);
+                return new OperationResult(true, "Withdrew $" + amount);
             }
         }
     }
@@ -152,19 +170,16 @@ public class PortfolioService {
 
     // ------ Buying and selling shii --------------
 
-    public void buyStock(int portfolioId, String symbol, int shares) throws SQLException{
+    public OperationResult buyStock(int portfolioId, String symbol, int shares) throws SQLException{
         if (shares <= 0) {
-            System.out.println("Shares must be positive.");
-            return;
+            return new OperationResult(false, "Shares must be positive.");
         }
         if (!ownsPortfolio(portfolioId)) {
-            System.out.println("Portfolio not found.");
-            return;
+            return new OperationResult(false, "Portfolio not found.");
         }
         BigDecimal price = getLastClose(symbol);
         if (price == null) {
-            System.out.println("No price data for " + symbol + ".");
-            return;
+            return new OperationResult(false, "No price data for " + symbol + ".");
         }
         BigDecimal cost = price.multiply(BigDecimal.valueOf(shares)).setScale(2, RoundingMode.HALF_UP);
 
@@ -176,8 +191,7 @@ public class PortfolioService {
         try {
             if (!takeCash(portfolioId, cost)) {
                 conn.rollback();
-                System.out.println("Insufficient funds. Cost is $" + cost + ".");
-                return;
+                return new OperationResult(false, "Insufficient funds. Cost is $" + cost + ".");
             }
             try (PreparedStatement stmt = conn.prepareStatement(addShares)) {
                 stmt.setInt(1, portfolioId);
@@ -186,7 +200,7 @@ public class PortfolioService {
                 stmt.executeUpdate();
             }
             conn.commit();
-            System.out.println("Bought " + shares + " " + symbol + " at $" + price + " for $" + cost + ".");
+            return new OperationResult(true, "Bought " + shares + " " + symbol + " at $" + price + " for $" + cost + ".");
         } catch (SQLException e) {
             conn.rollback();
             throw e;
@@ -195,19 +209,16 @@ public class PortfolioService {
         }
     }
 
-    public void sellStock(int portfolioId, String symbol, int shares) throws SQLException {
+    public OperationResult sellStock(int portfolioId, String symbol, int shares) throws SQLException {
         if (shares <= 0) {
-            System.out.println("Shares must be positive.");
-            return;
+            return new OperationResult(false, "Shares must be positive.");
         }
         if (!ownsPortfolio(portfolioId)) {
-            System.out.println("Portfolio not found.");
-            return;
+            return new OperationResult(false, "Portfolio not found.");
         }
         BigDecimal price = getLastClose(symbol);
         if (price == null) {
-            System.out.println("No price data for " + symbol + ".");
-            return;
+            return new OperationResult(false, "No price data for " + symbol + ".");
         }
         BigDecimal proceeds = price.multiply(BigDecimal.valueOf(shares)).setScale(2, RoundingMode.HALF_UP);
 
@@ -225,8 +236,7 @@ public class PortfolioService {
                 stmt.setInt(4, shares);
                 if (stmt.executeUpdate() == 0) {
                     conn.rollback();
-                    System.out.println("You don't own " + shares + " shares of " + symbol + ".");
-                    return;
+                    return new OperationResult(false, "You don't own " + shares + " shares of " + symbol + ".");
                 }
             }
             try (PreparedStatement stmt = conn.prepareStatement(deleteEmpty)) {
@@ -236,7 +246,7 @@ public class PortfolioService {
             }
             addCash(portfolioId, proceeds);
             conn.commit();
-            System.out.println("Sold " + shares + " " + symbol + " at $" + price + " for $" + proceeds + ".");
+            return new OperationResult(true, "Sold " + shares + " " + symbol + " at $" + price + " for $" + proceeds + ".");
         } catch (SQLException e) {
             conn.rollback();
             throw e;
@@ -245,20 +255,17 @@ public class PortfolioService {
         }
     }
 
-    public void viewPortfolio(int portfolioId) throws SQLException {
-        if (!ownsPortfolio(portfolioId)) {
-            System.out.println("Portfolio not found.");
-            return;
-        }
+    public Optional<PortfolioDetails> getPortfolio(int portfolioId) throws SQLException {
+        if (!ownsPortfolio(portfolioId)) return Optional.empty();
 
-        BigDecimal cash;
+        PortfolioSummary portfolio;
         String cashSql = "SELECT portfolioName, cashAmount FROM Portfolio WHERE portfolioId = ?";
         try (PreparedStatement stmt = conn.prepareStatement(cashSql)) {
             stmt.setInt(1, portfolioId);
             try (ResultSet rs = stmt.executeQuery()) {
-                rs.next();
-                cash = rs.getBigDecimal("cashAmount");
-                System.out.println("\nPortfolio: " + rs.getString("portfolioName"));
+                if (!rs.next()) return Optional.empty();
+                portfolio = new PortfolioSummary(portfolioId, rs.getString("portfolioName"),
+                        rs.getBigDecimal("cashAmount"));
             }
         }
 
@@ -271,58 +278,66 @@ public class PortfolioService {
             ") lp ON TRUE " +
             "WHERE h.portfolioId = ? ORDER BY h.symbol";
 
+        List<PortfolioHolding> holdings = new ArrayList<>();
         BigDecimal stockTotal = BigDecimal.ZERO;
-        System.out.printf("%-8s %8s %12s %14s%n", "Symbol", "Shares", "Last close", "Market value");
         try (PreparedStatement stmt = conn.prepareStatement(holdingsSql)) {
             stmt.setInt(1, portfolioId);
             try (ResultSet rs = stmt.executeQuery()) {
-                boolean any = false;
                 while (rs.next()) {
-                    any = true;
                     BigDecimal close = rs.getBigDecimal("lastClose");
                     BigDecimal value = rs.getBigDecimal("marketValue");
                     if (value != null) {
                         value = value.setScale(2, RoundingMode.HALF_UP);
                         stockTotal = stockTotal.add(value);
                     }
-                    System.out.printf("%-8s %8d %12s %14s%n", rs.getString("symbol"), rs.getInt("shares"),
-                            close == null ? "n/a" : close.toPlainString(),
-                            value == null ? "n/a" : value.toPlainString());
+                    holdings.add(new PortfolioHolding(rs.getString("symbol"), rs.getInt("shares"), close, value));
                 }
-                if (!any) System.out.println("(no stocks)");
             }
         }
+        return Optional.of(new PortfolioDetails(portfolio, holdings, stockTotal));
+    }
 
-        System.out.println("Cash:         $" + cash);
-        System.out.println("Stocks value: $" + stockTotal);
-        System.out.println("Total value:  $" + cash.add(stockTotal));
+    public void viewPortfolio(int portfolioId) throws SQLException {
+        Optional<PortfolioDetails> result = getPortfolio(portfolioId);
+        if (result.isEmpty()) {
+            System.out.println("Portfolio not found.");
+            return;
+        }
+        PortfolioDetails details = result.get();
+        System.out.println("\nPortfolio: " + details.portfolio().name());
+        System.out.printf("%-8s %8s %12s %14s%n", "Symbol", "Shares", "Last close", "Market value");
+        for (PortfolioHolding holding : details.holdings()) {
+            System.out.printf("%-8s %8d %12s %14s%n", holding.symbol(), holding.shares(),
+                    holding.lastClose() == null ? "n/a" : holding.lastClose().toPlainString(),
+                    holding.marketValue() == null ? "n/a" : holding.marketValue().toPlainString());
+        }
+        if (details.holdings().isEmpty()) System.out.println("(no stocks)");
+        System.out.println("Cash:         $" + details.portfolio().cash());
+        System.out.println("Stocks value: $" + details.stockTotal());
+        System.out.println("Total value:  $" + details.portfolio().cash().add(details.stockTotal()));
     }
 
     // Transferring cash from one portfolio to another
-    public void transferCash(int fromId, int toId, BigDecimal amount) throws SQLException {
+    public OperationResult transferCash(int fromId, int toId, BigDecimal amount) throws SQLException {
         if (amount.signum() <= 0) {
-            System.out.println("Amount must be positive.");
-            return;
+            return new OperationResult(false, "Amount must be positive.");
         }
         if (fromId == toId) {
-            System.out.println("Pick two different portfolios.");
-            return;
+            return new OperationResult(false, "Pick two different portfolios.");
         }
         if (!ownsPortfolio(fromId) || !ownsPortfolio(toId)) {
-            System.out.println("Portfolio not found.");
-            return;
+            return new OperationResult(false, "Portfolio not found.");
         }
 
         conn.setAutoCommit(false);
         try {
             if (!takeCash(fromId, amount)) {
                 conn.rollback();
-                System.out.println("Insufficient funds.");
-                return;
+                return new OperationResult(false, "Insufficient funds.");
             }
             addCash(toId, amount);
             conn.commit();
-            System.out.println("Moved $" + amount + " from portfolio " + fromId + " to " + toId + ".");
+            return new OperationResult(true, "Moved $" + amount + " from portfolio " + fromId + " to " + toId + ".");
         } catch (SQLException e) {
             conn.rollback();
             throw e;
@@ -330,4 +345,4 @@ public class PortfolioService {
             conn.setAutoCommit(true);
         }
     }
-}   
+}

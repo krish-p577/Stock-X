@@ -4,11 +4,21 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
 
 import cs.toronto.edu.Auth.CurrentUser;
 import cs.toronto.edu.Stock.StockService;
 
 public class StocklistService{
+    public record StocklistSummary(int id, String name, String owner, String visibility, boolean owned) { }
+    public record StocklistHolding(String symbol, int shares, Double lastClose, Double marketValue) { }
+    public record StocklistDetails(int id, String name, List<StocklistHolding> holdings, double total) {
+        public StocklistDetails { holdings = List.copyOf(holdings); }
+    }
+    public record OperationResult(boolean success, String message) { }
+
     private final Connection conn;
     private final CurrentUser user;
     private final StockService stocks;
@@ -143,10 +153,9 @@ public class StocklistService{
         }
     }
 
-    public void deleteStocklist(int stocklistId) throws SQLException {
+    public OperationResult deleteStocklist(int stocklistId) throws SQLException {
         if (!isOwner(stocklistId)) {
-            System.out.println("You can only delete stock lists you created.");
-            return;
+            return new OperationResult(false, "You can only delete stock lists you created.");
         }
 
         // Delete everything that got the foreign key. Should use ON DELETE
@@ -167,7 +176,7 @@ public class StocklistService{
                 }
             }
             conn.commit();
-            System.out.println("Deleted stock list " + stocklistId + ".");
+            return new OperationResult(true, "Deleted stock list " + stocklistId + ".");
         } catch (SQLException e) {
             conn.rollback();
             throw e;
@@ -177,18 +186,15 @@ public class StocklistService{
     }
 
     // ------- ADDING and REMOVING STOCKS ---------------------------------,./!@#$%^&*()(*&^%$#@#$%^&*(*&^%$#@#$%^&*(*&^%$#)))
-    public void addStock(int stocklistId, String symbol, int shares) throws SQLException {
+    public OperationResult addStock(int stocklistId, String symbol, int shares) throws SQLException {
         if (shares <= 0) {
-            System.out.println("Shares must be positive.");
-            return;
+            return new OperationResult(false, "Shares must be positive.");
         }
         if (!isOwner(stocklistId)) {
-            System.out.println("You can only edit stock lists you created.");
-            return;
+            return new OperationResult(false, "You can only edit stock lists you created.");
         }
         if (!stocks.stockExists(symbol)) {
-            System.out.println("Unknown stock " + symbol + ".");
-            return;
+            return new OperationResult(false, "Unknown stock " + symbol + ".");
         }
 
         // Is this stock already in the list?
@@ -220,32 +226,30 @@ public class StocklistService{
                 stmt.executeUpdate();
             }
         }
-        System.out.println("Added " + shares + " " + symbol + " to list " + stocklistId + ".");
+        return new OperationResult(true, "Added " + shares + " " + symbol + " to list " + stocklistId + ".");
     }
 
     // REVome
-    public void removeStock(int stocklistId, String symbol) throws SQLException {
+    public OperationResult removeStock(int stocklistId, String symbol) throws SQLException {
         if (!isOwner(stocklistId)) {
-            System.out.println("You can only edit stock lists you created.");
-            return;
+            return new OperationResult(false, "You can only edit stock lists you created.");
         }
         String sql = "DELETE FROM stocklistHasStock WHERE stocklistId = ? AND symbol = ?";
         try (PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setInt(1, stocklistId);
             stmt.setString(2, symbol);
             if (stmt.executeUpdate() == 0) {
-                System.out.println(symbol + " is not in this list.");
+                return new OperationResult(false, symbol + " is not in this list.");
             } else {
-                System.out.println("Removed " + symbol + " from list " + stocklistId + ".");
+                return new OperationResult(true, "Removed " + symbol + " from list " + stocklistId + ".");
             }
         }
     }
 
     // stocklist visibility
-    public void setPublic(int stocklistId, boolean makePublic) throws SQLException {
+    public OperationResult setPublic(int stocklistId, boolean makePublic) throws SQLException {
         if (!isOwner(stocklistId)) {
-            System.out.println("You can only change stock lists you created.");
-            return;
+            return new OperationResult(false, "You can only change stock lists you created.");
         }
         String sql = "UPDATE Stocklist SET isPublic = ? WHERE stocklistId = ?";
         try (PreparedStatement stmt = conn.prepareStatement(sql)) {
@@ -253,26 +257,22 @@ public class StocklistService{
             stmt.setInt(2, stocklistId);
             stmt.executeUpdate();
         }
-        System.out.println("List " + stocklistId + " is now " + (makePublic ? "public." : "not public."));
+        return new OperationResult(true, "List " + stocklistId + " is now " + (makePublic ? "public." : "not public."));
     }
 
-    public void shareWithFriend(int stocklistId, String friendUsername) throws SQLException {
+    public OperationResult shareWithFriend(int stocklistId, String friendUsername) throws SQLException {
         if (!isOwner(stocklistId)) {
-            System.out.println("You can't share stock lists you didn't create.");
-            return;
+            return new OperationResult(false, "You can't share stock lists you didn't create.");
         }
         CurrentUser friend = findUser(friendUsername);
         if (friend == null) {
-            System.out.println("Can't find user named " + friendUsername + ".");
-            return;
+            return new OperationResult(false, "Can't find user named " + friendUsername + ".");
         }
         if (friend.userId == user.userId) {
-            System.out.println("You own this list.");
-            return;
+            return new OperationResult(false, "You own this list.");
         }
         if (!areFriends(friend)) {
-            System.out.println("You can only share with friends.");
-            return;
+            return new OperationResult(false, "You can only share with friends.");
         }
 
         // Already shared?
@@ -284,8 +284,7 @@ public class StocklistService{
             stmt.setString(3, friend.email);
             try (ResultSet rs = stmt.executeQuery()) {
                 if (rs.next()) {
-                    System.out.println("Already shared with " + friendUsername + ".");
-                    return;
+                    return new OperationResult(false, "Already shared with " + friendUsername + ".");
                 }
             }
         }
@@ -297,18 +296,16 @@ public class StocklistService{
             stmt.setInt(3, stocklistId);
             stmt.executeUpdate();
         }
-        System.out.println("Shared list " + stocklistId + " with " + friendUsername + ".");
+        return new OperationResult(true, "Shared list " + stocklistId + " with " + friendUsername + ".");
     }
 
-    public void unshare(int stocklistId, String friendUsername) throws SQLException {
+    public OperationResult unshare(int stocklistId, String friendUsername) throws SQLException {
         if (!isOwner(stocklistId)) {
-            System.out.println("You can only change stock lists you created.");
-            return;
+            return new OperationResult(false, "You can only change stock lists you created.");
         }
         CurrentUser friend = findUser(friendUsername);
         if (friend == null) {
-            System.out.println("No user named " + friendUsername + ".");
-            return;
+            return new OperationResult(false, "No user named " + friendUsername + ".");
         }
         String sql = "DELETE FROM canViewStocklist WHERE stocklistId = ? AND userId = ? AND email = ?";
         try (PreparedStatement stmt = conn.prepareStatement(sql)) {
@@ -316,17 +313,17 @@ public class StocklistService{
             stmt.setInt(2, friend.userId);
             stmt.setString(3, friend.email);
             if (stmt.executeUpdate() == 0) {
-                System.out.println("List " + stocklistId + " was not shared with " + friendUsername + ".");
+                return new OperationResult(false, "List " + stocklistId + " was not shared with " + friendUsername + ".");
             } else {
-                System.out.println("Stopped sharing list " + stocklistId + " with " + friendUsername + ".");
+                return new OperationResult(true, "Stopped sharing list " + stocklistId + " with " + friendUsername + ".");
             }
         }
     }
 
     // List all the stocklists that are accessible to current user
 
-    public void listAccessible() throws SQLException {
-        System.out.println("\nMy stock lists:");
+    public List<StocklistSummary> getAccessibleStocklists() throws SQLException {
+        List<StocklistSummary> lists = new ArrayList<>();
         String mineSql = "SELECT s.stocklistId, s.stocklistName, s.isPublic " +
                          "FROM Stocklist s " +
                          "JOIN ownsStocklist o ON o.stocklistId = s.stocklistId " +
@@ -336,9 +333,7 @@ public class StocklistService{
             stmt.setInt(1, user.userId);
             stmt.setString(2, user.email);
             try (ResultSet rs = stmt.executeQuery()) {
-                boolean any = false;
                 while (rs.next()) {
-                    any = true;
                     int id = rs.getInt("stocklistId");
                     String visibility;
                     if (rs.getBoolean("isPublic")) {
@@ -348,13 +343,12 @@ public class StocklistService{
                     } else {
                         visibility = "private";
                     }
-                    System.out.printf("  [%d] %-20s (%s)%n", id, rs.getString("stocklistName"), visibility);
+                    lists.add(new StocklistSummary(id, rs.getString("stocklistName"), user.username, visibility, true));
                 }
-                if (!any) System.out.println("  (none)");
             }
         }
 
-        System.out.println("Shared with me:");
+
         String sharedSql = "SELECT s.stocklistId, s.stocklistName, u.username " +
                            "FROM Stocklist s " +
                            "JOIN canViewStocklist c ON c.stocklistId = s.stocklistId " +
@@ -366,17 +360,13 @@ public class StocklistService{
             stmt.setInt(1, user.userId);
             stmt.setString(2, user.email);
             try (ResultSet rs = stmt.executeQuery()) {
-                boolean any = false;
                 while (rs.next()) {
-                    any = true;
-                    System.out.printf("  [%d] %-20s by %s (shared)%n", rs.getInt("stocklistId"),
-                            rs.getString("stocklistName"), rs.getString("username"));
+                    lists.add(new StocklistSummary(rs.getInt("stocklistId"), rs.getString("stocklistName"), rs.getString("username"), "shared", false));
                 }
-                if (!any) System.out.println("  (none)");
             }
         }
 
-        System.out.println("Public lists:");
+
         String publicSql = "SELECT s.stocklistId, s.stocklistName, u.username " +
                            "FROM Stocklist s " +
                            "JOIN ownsStocklist o ON o.stocklistId = s.stocklistId " +
@@ -388,57 +378,82 @@ public class StocklistService{
             stmt.setInt(1, user.userId);
             stmt.setString(2, user.email);
             try (ResultSet rs = stmt.executeQuery()) {
-                boolean any = false;
                 while (rs.next()) {
-                    any = true;
-                    System.out.printf("  [%d] %-20s by %s (public)%n", rs.getInt("stocklistId"),
-                            rs.getString("stocklistName"), rs.getString("username"));
+                    lists.add(new StocklistSummary(rs.getInt("stocklistId"), rs.getString("stocklistName"), rs.getString("username"), "public", false));
                 }
-                if (!any) System.out.println("  (none)");
             }
         }
+        return List.copyOf(lists);
+    }
+
+    public void listAccessible() throws SQLException {
+        List<StocklistSummary> lists = getAccessibleStocklists();
+        printGroup(lists, "\nMy stock lists:", "owned");
+        printGroup(lists, "Shared with me:", "shared");
+        printGroup(lists, "Public lists:", "public");
+    }
+
+    private void printGroup(List<StocklistSummary> lists, String heading, String group) {
+        System.out.println(heading);
+        boolean any = false;
+        for (StocklistSummary list : lists) {
+            if (group.equals("owned") ? list.owned() : !list.owned() && group.equals(list.visibility())) {
+                any = true;
+                if (list.owned()) System.out.printf("  [%d] %-20s (%s)%n", list.id(), list.name(), list.visibility());
+                else System.out.printf("  [%d] %-20s by %s (%s)%n", list.id(), list.name(), list.owner(), list.visibility());
+            }
+        }
+        if (!any) System.out.println("  (none)");
     }
 
     // Viewing stocks in a stocklist
-    public void viewStocklist(int stocklistId) throws SQLException {
-        if (!canAccess(stocklistId)) {
-            System.out.println("Stock list not found.");
-            return;
-        }
-
+    public Optional<StocklistDetails> getStocklist(int stocklistId) throws SQLException {
+        if (!canAccess(stocklistId)) return Optional.empty();
+        String name;
         String nameSql = "SELECT stocklistName FROM Stocklist WHERE stocklistId = ?";
         try (PreparedStatement stmt = conn.prepareStatement(nameSql)) {
             stmt.setInt(1, stocklistId);
             try (ResultSet rs = stmt.executeQuery()) {
-                rs.next();
-                System.out.println("\nStock list: " + rs.getString("stocklistName"));
+                if (!rs.next()) return Optional.empty();
+                name = rs.getString("stocklistName");
             }
         }
-
         String sql = "SELECT symbol, shares FROM stocklistHasStock WHERE stocklistId = ? ORDER BY symbol";
         double total = 0;
-        System.out.printf("%-8s %8s %12s %14s%n", "Symbol", "Shares", "Last close", "Value");
+        List<StocklistHolding> holdings = new ArrayList<>();
         try (PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setInt(1, stocklistId);
             try (ResultSet rs = stmt.executeQuery()) {
-                boolean any = false;
                 while (rs.next()) {
-                    any = true;
                     String symbol = rs.getString("symbol");
                     int shares = rs.getInt("shares");
                     Double close = stocks.getLastClose(symbol);
-                    if (close == null) {
-                        System.out.printf("%-8s %8d %12s %14s%n", symbol, shares, "n/a", "n/a");
-                    } else {
-                        double value = close * shares;
-                        total += value;
-                        System.out.printf("%-8s %8d %12.2f %14.2f%n", symbol, shares, close, value);
-                    }
+                    Double value = close == null ? null : close * shares;
+                    if (value != null) total += value;
+                    holdings.add(new StocklistHolding(symbol, shares, close, value));
                 }
-                if (!any) System.out.println("(no stocks)");
             }
         }
-        System.out.printf("Total value: $%.2f%n", total);
+        return Optional.of(new StocklistDetails(stocklistId, name, holdings, total));
     }
 
+    public void viewStocklist(int stocklistId) throws SQLException {
+        Optional<StocklistDetails> result = getStocklist(stocklistId);
+        if (result.isEmpty()) {
+            System.out.println("Stock list not found.");
+            return;
+        }
+        StocklistDetails details = result.get();
+        System.out.println("\nStock list: " + details.name());
+        System.out.printf("%-8s %8s %12s %14s%n", "Symbol", "Shares", "Last close", "Value");
+        for (StocklistHolding holding : details.holdings()) {
+            if (holding.lastClose() == null) {
+                System.out.printf("%-8s %8d %12s %14s%n", holding.symbol(), holding.shares(), "n/a", "n/a");
+            } else {
+                System.out.printf("%-8s %8d %12.2f %14.2f%n", holding.symbol(), holding.shares(), holding.lastClose(), holding.marketValue());
+            }
+        }
+        if (details.holdings().isEmpty()) System.out.println("(no stocks)");
+        System.out.printf("Total value: $%.2f%n", details.total());
+    }
 }

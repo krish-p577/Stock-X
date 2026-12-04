@@ -1,14 +1,14 @@
 package cs.toronto.edu.Auth;
 
 import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.Scanner;
 
 public class Login {
     private final Connection conn;
     private final Scanner scanner;
+    private Integer userId;
+    private String email;
 
     private CurrentUser currentUser;
     public CurrentUser getCurrentUser() {
@@ -22,6 +22,9 @@ public class Login {
     // Return true after a successful login, or false when the user quits.
     public boolean run() throws SQLException {
         currentUser = null;
+        userId = null;
+        email = null;
+
         while (true) {
             showMenu();
 
@@ -67,27 +70,34 @@ public class Login {
         }
     }
 
+    public int getUserId() {
+        if (userId == null) {
+            throw new IllegalStateException("No user is signed in");
+        }
+        return userId;
+    }
+
+    public String getEmail() {
+        if (userId == null) {
+            throw new IllegalStateException("No user is signed in");
+        }
+        return email;
+    }
+
     private String readInput(String prompt) {
         System.out.println(prompt);
         return scanner.hasNextLine() ? scanner.nextLine().trim() : null;
     }
 
     private boolean authenticate(String username, String password) throws SQLException {
-        String sql = "SELECT userId, email, username FROM Users WHERE username = ? AND passwordHash = ?";
-
-        try (PreparedStatement stmt = conn.prepareStatement(sql)) {
-            stmt.setString(1, username);
-            stmt.setString(2, password);
-
-            try (ResultSet accounts = stmt.executeQuery()) {
-                if (accounts.next()) {
-                    currentUser = new CurrentUser(accounts.getInt("userId"), accounts.getString("email"), accounts.getString("username"));
-                    System.out.println("\n\nLogging in: " + currentUser.username);
-                    return true;
-                }
-            }
+        var account = new AuthService(conn).authenticate(username, password);
+        if (account.isPresent()) {
+            currentUser = account.get();
+            userId = currentUser.userId;
+            email = currentUser.email;
+            System.out.println("\n\nLogging in: " + currentUser.username);
+            return true;
         }
-
         System.out.println("\nUsername or Password Incorrect");
         return false;
     }
