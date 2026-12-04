@@ -11,6 +11,13 @@ import junit.framework.TestCase;
 public class StockServiceTest extends TestCase {
     private static final LocalDate DAY = LocalDate.of(2020, 1, 2);
 
+    public void testLastCloseQueryKeepsParameterSeparateFromAnd() throws Exception {
+        Script script = new Script(List.of(Map.of("closeAt", 12.5)));
+        assertEquals(Double.valueOf(12.5), script.service().getLastClose("ABC"));
+        assertTrue("SQL parameters require whitespace before AND", script.sql.get(0).contains("symbol = ? AND"));
+        assertEquals(Map.of(1, "ABC", 2, "ABC"), script.bindings.get(0));
+    }
+
     public void testLatestQuoteMapsValuesAndBindsSymbolTwice() throws Exception {
         LocalDateTime timestamp = DAY.atStartOfDay();
         Script script = new Script(List.of(Map.of("timestamp", Timestamp.valueOf(timestamp),

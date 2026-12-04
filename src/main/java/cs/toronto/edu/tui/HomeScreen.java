@@ -4,6 +4,8 @@ import com.googlecode.lanterna.gui2.*;
 import cs.toronto.edu.Auth.CurrentUser;
 import cs.toronto.edu.Portfolio.PortfolioService;
 import cs.toronto.edu.Stock.StockService;
+import cs.toronto.edu.Stocklist.StocklistService;
+import cs.toronto.edu.Friends.FriendsService;
 
 /** Feature navigation for the signed-in session. */
 final class HomeScreen {
@@ -12,15 +14,19 @@ final class HomeScreen {
     private final CurrentUser user;
     private final PortfolioService portfolios;
     private final StockService stocks;
+    private final StocklistService stocklists;
+    private final FriendsService friends;
     private boolean logout;
 
     HomeScreen(MultiWindowTextGUI gui, UiTasks tasks, CurrentUser user,
-            PortfolioService portfolios, StockService stocks) {
+            PortfolioService portfolios, StockService stocks, StocklistService stocklists, FriendsService friends) {
         this.gui = gui;
         this.tasks = tasks;
         this.user = user;
         this.portfolios = portfolios;
         this.stocks = stocks;
+        this.stocklists = stocklists;
+        this.friends = friends;
     }
 
     boolean show() {
@@ -37,6 +43,8 @@ final class HomeScreen {
             }
         }));
         panel.addComponent(new Button("Stocks", () -> new StockScreen(gui, tasks, stocks).show()));
+        panel.addComponent(new Button("Stocklists", () -> new StocklistScreen(gui, tasks, stocklists).show()));
+        panel.addComponent(new Button("Friends", () -> new FriendsScreen(gui, tasks, friends).show()));
         panel.addComponent(new EmptySpace());
         panel.addComponent(new Button("Log out", () -> { logout = true; window.close(); }));
         panel.addComponent(new Button("Quit", window::close));

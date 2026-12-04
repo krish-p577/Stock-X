@@ -49,25 +49,25 @@ public class StocklistMenu {
                     service.viewStocklist(readInt("List id:"));
                     break;
                 case "4":
-                    service.addStock(readInt("List id:"), readSymbol(), readInt("Number of shares:"));
+                    System.out.println(service.addStock(readInt("List id:"), readSymbol(), readInt("Number of shares:")).message());
                     break;
                 case "5":
-                    service.removeStock(readInt("List id:"), readSymbol());
+                    System.out.println(service.removeStock(readInt("List id:"), readSymbol()).message());
                     break;
                 case "6":
-                    service.setPublic(readInt("List id:"), true);
+                    System.out.println(service.setPublic(readInt("List id:"), true).message());
                     break;
                 case "7":
-                    service.setPublic(readInt("List id:"), false);
+                    System.out.println(service.setPublic(readInt("List id:"), false).message());
                     break;
                 case "8":
-                    service.shareWithFriend(readInt("List id:"), readText("Friend's username:"));
+                    System.out.println(service.shareWithFriend(readInt("List id:"), readText("Friend's username:")).message());
                     break;
                 case "9":
-                    service.unshare(readInt("List id:"), readText("Friend's username:"));
+                    System.out.println(service.unshare(readInt("List id:"), readText("Friend's username:")).message());
                     break;
                 case "10":
-                    service.deleteStocklist(readInt("List id:"));
+                    System.out.println(service.deleteStocklist(readInt("List id:")).message());
                     break;
                 case "q":
                     return;

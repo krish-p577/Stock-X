@@ -25,6 +25,24 @@ final class TuiStyle {
         return theme;
     }
 
+    static SimpleTheme theme(String username) {
+        SimpleTheme theme = theme();
+        String signedIn = " Signed in: " + username.replaceAll("\\p{Cntrl}", " ") + " ";
+        theme.setWindowPostRenderer((graphics, gui, window) -> {
+            int width = Math.min(window.getSize().getColumns(),
+                    graphics.getSize().getColumns() - window.getPosition().getColumn());
+            if (width < 5) return;
+            String label = TerminalTextUtils.fitString(signedIn, Math.min(width - 4,
+                    TerminalTextUtils.getColumnWidth(signedIn)));
+            graphics.setForegroundColor(BLUE);
+            graphics.setBackgroundColor(BACKGROUND);
+            graphics.putString(window.getPosition().getColumn() + width
+                    - TerminalTextUtils.getColumnWidth(label) - 2,
+                    window.getPosition().getRow(), label);
+        });
+        return theme;
+    }
+
     static BasicWindow page(String title) {
         BasicWindow window = new BasicWindow(title) {
             @Override public void setComponent(Component component) {

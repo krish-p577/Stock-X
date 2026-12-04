@@ -8,6 +8,8 @@ import cs.toronto.edu.Auth.AuthService;
 import cs.toronto.edu.Auth.CurrentUser;
 import cs.toronto.edu.Portfolio.PortfolioService;
 import cs.toronto.edu.Stock.StockService;
+import cs.toronto.edu.Stocklist.StocklistService;
+import cs.toronto.edu.Friends.FriendsService;
 import java.io.IOException;
 import java.sql.Connection;
 import java.util.Locale;
@@ -36,10 +38,13 @@ public final class TuiApplication {
             try (UiTasks tasks = new UiTasks(gui)) {
                 AuthService auth = new AuthService(connection);
                 while (true) {
+                    gui.setTheme(TuiStyle.theme());
                     CurrentUser user = new LoginScreen(gui, tasks, auth).show();
                     if (user == null) return;
+                    gui.setTheme(TuiStyle.theme(user.username));
                     if (!new HomeScreen(gui, tasks, user, new PortfolioService(connection, user),
-                            new StockService(connection)).show()) {
+                            new StockService(connection), new StocklistService(connection, user),
+                            new FriendsService(connection, user)).show()) {
                         return;
                     }
                 }

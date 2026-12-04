@@ -21,7 +21,14 @@ final class UiTasks implements AutoCloseable {
 
     UiTasks(MultiWindowTextGUI gui) { this.gui = gui; }
 
+    boolean isBusy() { return busy; }
+
     <T> void submit(List<Button> controls, Label status, Work<T> work, Consumer<T> success) {
+        submit(controls, status, work, success, () -> { });
+    }
+
+    <T> void submit(List<Button> controls, Label status, Work<T> work, Consumer<T> success,
+            Runnable failure) {
         if (busy) return;
         busy = true;
         controls.forEach(button -> button.setEnabled(false));
@@ -36,6 +43,7 @@ final class UiTasks implements AutoCloseable {
             } catch (Exception error) {
                 gui.getGUIThread().invokeLater(() -> {
                     finish(controls, status);
+                    failure.run();
                     TuiStyle.message(gui, "Request failed",
                             "The operation could not be completed. Check the database connection and try again.");
                 });
