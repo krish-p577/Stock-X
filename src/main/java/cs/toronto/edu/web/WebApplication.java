@@ -3,6 +3,7 @@ package cs.toronto.edu.web;
 import cs.toronto.edu.Auth.AuthService;
 import cs.toronto.edu.Auth.CurrentUser;
 import cs.toronto.edu.Portfolio.PortfolioService;
+import cs.toronto.edu.Stock.StockService;
 import io.javalin.Javalin;
 import io.javalin.http.Context;
 import io.javalin.http.staticfiles.Location;
@@ -11,6 +12,8 @@ import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.Map;
 
 /** HTTP adapter. All portfolio rules and transactions remain in PortfolioService. */
@@ -25,6 +28,8 @@ public final class WebApplication {
     private record AmountInput(String amount) { }
     private record TransferInput(Integer toId, String amount) { }
     private record TradeInput(String symbol, Integer shares) { }
+    private record DailyInput(String symbol, String date, Double open, Double high,
+                              Double low, Double close, Long volume) { }
 
     private WebApplication() { }
 
@@ -166,6 +171,45 @@ public final class WebApplication {
                 }
             });
 
+            config.routes.get("/api/stocks/{symbol}", ctx -> {
+                requireUser(ctx);
+                String symbol = symbol(ctx.pathParam("symbol"));
+                try (Connection conn = connections.open()) {
+                    var quote = new StockService(conn).getLatestStock(symbol);
+                    if (quote.isEmpty()) {
+                        ctx.status(404).json(Map.of("message", "No quote found for " + symbol + "."));
+                    } else {
+                        var value = quote.get();
+                        ctx.json(Map.of("symbol", value.symbol(), "timestamp", value.timestamp().toString(),
+                                "open", value.open(), "high", value.high(), "low", value.low(),
+                                "close", value.close(), "volume", value.volume()));
+                    }
+                }
+            });
+
+            config.routes.post("/api/stocks/daily", ctx -> {
+                requireUser(ctx);
+                DailyInput input = ctx.bodyAsClass(DailyInput.class);
+                String symbol = symbol(input == null ? null : input.symbol());
+                LocalDate day;
+                try {
+                    day = LocalDate.parse(input.date());
+                } catch (NullPointerException | DateTimeParseException error) {
+                    badRequest(ctx, "Enter a date in YYYY-MM-DD format.");
+                    return;
+                }
+                if (input.open() == null || input.high() == null || input.low() == null
+                        || input.close() == null || input.volume() == null) {
+                    badRequest(ctx, "Enter all prices and the volume.");
+                    return;
+                }
+                try (Connection conn = connections.open()) {
+                    var result = new StockService(conn).addDailyData(symbol, day, input.open(), input.high(),
+                            input.low(), input.close(), input.volume());
+                    ctx.status(result.success() ? 200 : 400).json(result);
+                }
+            });
+
             config.routes.exception(SQLException.class, (error, ctx) -> {
                 error.printStackTrace();
                 ctx.status(500).json(Map.of("message", "Database operation failed."));
@@ -206,7 +250,11 @@ public final class WebApplication {
     }
 
     private static String symbol(TradeInput input) {
-        String symbol = input == null || input.symbol() == null ? "" : input.symbol().trim();
+        return symbol(input == null ? null : input.symbol());
+    }
+
+    private static String symbol(String value) {
+        String symbol = value == null ? "" : value.trim();
         if (!symbol.isEmpty() && symbol.length() <= 10) return symbol;
         throw new io.javalin.http.BadRequestResponse("Enter a stock symbol of up to 10 characters.");
     }

@@ -16,11 +16,15 @@ import java.net.http.HttpResponse;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.sql.Timestamp;
+import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /** Exercises the HTTP adapter and browser sessions with a small JDBC stand-in. */
@@ -94,6 +98,24 @@ public class WebApplicationTest extends TestCase {
         assertEquals(database.opens.get(), database.closes.get());
     }
 
+    public void testStockLookupAndDailyRecording() throws Exception {
+        HttpClient browser = browser();
+        String daily = "{\"symbol\":\"NEW\",\"date\":\"2020-01-03\",\"open\":10,\"high\":12,\"low\":9,\"close\":11,\"volume\":500}";
+        assertEquals(401, send(browser, "GET", "/api/stocks/STXTST", null).statusCode());
+        assertEquals(401, send(browser, "POST", "/api/stocks/daily", daily).statusCode());
+        assertEquals(200, send(browser, "POST", "/api/session", "{\"username\":\"alice\",\"password\":\"fixture\"}").statusCode());
+        assertEquals(200, send(browser, "GET", "/api/stocks/STXTST", null).statusCode());
+        assertEquals(404, send(browser, "GET", "/api/stocks/UNKNOWN", null).statusCode());
+        assertEquals(400, send(browser, "POST", "/api/stocks/daily", daily.replace("2020-01-03", "bad-date")).statusCode());
+        assertEquals(400, send(browser, "POST", "/api/stocks/daily", daily.replace("\"low\":9", "\"low\":13")).statusCode());
+        assertEquals(200, send(browser, "POST", "/api/stocks/daily", daily).statusCode());
+        String quote = send(browser, "GET", "/api/stocks/NEW", null).body();
+        assertTrue(quote.contains("\"symbol\":\"NEW\""));
+        assertTrue(quote.contains("\"volume\":500"));
+        assertEquals(400, send(browser, "POST", "/api/stocks/daily", daily).statusCode());
+        assertEquals(database.opens.get(), database.closes.get());
+    }
+
     private HttpClient browser() {
         return HttpClient.newBuilder().cookieHandler(new CookieManager(null, CookiePolicy.ACCEPT_ALL)).build();
     }
@@ -111,6 +133,10 @@ public class WebApplicationTest extends TestCase {
         int shares;
         int nextId = 2;
         Map<Integer, String> names = new LinkedHashMap<>(Map.of(1, "Main"));
+        Set<String> symbols = new HashSet<>(Set.of("STXTST"));
+        Map<String, Map<String, Object>> quotes = new HashMap<>(Map.of("STXTST", Map.of(
+                "timestamp", Timestamp.valueOf(LocalDateTime.of(2020, 1, 2, 0, 0)),
+                "openAt", 10.0, "high", 12.0, "low", 9.0, "closeAt", 10.0, "volume", 100L)));
         AtomicInteger opens = new AtomicInteger();
         AtomicInteger closes = new AtomicInteger();
 
@@ -128,7 +154,9 @@ public class WebApplicationTest extends TestCase {
         PreparedStatement statement(String sql) {
             Map<Integer, Object> params = new HashMap<>();
             return proxy(PreparedStatement.class, (proxy, method, args) -> switch (method.getName()) {
-                case "setString", "setInt", "setBigDecimal" -> { params.put((Integer) args[0], args[1]); yield null; }
+                case "setString", "setInt", "setBigDecimal", "setObject", "setDouble", "setLong" -> {
+                    params.put((Integer) args[0], args[1]); yield null;
+                }
                 case "executeQuery" -> result(sql, params);
                 case "executeUpdate" -> update(sql, params);
                 case "close" -> null;
@@ -138,6 +166,13 @@ public class WebApplicationTest extends TestCase {
 
         int update(String sql, Map<Integer, Object> params) {
             if (sql.startsWith("INSERT INTO ownsPortfolio")) return 1;
+            if (sql.startsWith("INSERT INTO Stock")) { symbols.add((String) params.get(1)); return 1; }
+            if (sql.startsWith("INSERT INTO newStockDailyInfo")) {
+                quotes.put((String) params.get(1), Map.of("timestamp", Timestamp.valueOf((LocalDateTime) params.get(2)),
+                        "openAt", params.get(3), "high", params.get(4), "low", params.get(5),
+                        "closeAt", params.get(6), "volume", params.get(7)));
+                return 1;
+            }
             if (sql.startsWith("UPDATE Portfolio SET cashAmount = cashAmount + ?")) {
                 int id = (Integer) params.get(2);
                 setCash(id, cashFor(id).add((BigDecimal) params.get(1)));
@@ -196,6 +231,16 @@ public class WebApplicationTest extends TestCase {
                         "lastClose", new BigDecimal("10.00"), "marketValue", new BigDecimal("10.00").multiply(BigDecimal.valueOf(shares))));
             } else if (sql.startsWith("SELECT closeAt FROM stockDailyInfo")) {
                 if ("STXTST".equals(params.get(1))) rows.add(Map.of("closeAt", new BigDecimal("10.00")));
+            } else if (sql.startsWith("SELECT timestamp, openAt")) {
+                Map<String, Object> quote = quotes.get(params.get(1));
+                if (quote != null) rows.add(quote);
+            } else if (sql.startsWith("SELECT symbol FROM allStockDailyInfo")) {
+                Map<String, Object> quote = quotes.get(params.get(1));
+                if (quote != null && ((Timestamp) quote.get("timestamp")).toLocalDateTime().equals(params.get(2))) {
+                    rows.add(Map.of("symbol", params.get(1)));
+                }
+            } else if (sql.startsWith("SELECT symbol FROM Stock")) {
+                if (symbols.contains(params.get(1))) rows.add(Map.of("symbol", params.get(1)));
             } else {
                 throw new AssertionError(sql);
             }
@@ -207,6 +252,9 @@ public class WebApplicationTest extends TestCase {
                         case "getInt" -> rows.get(index).get(args[0]) instanceof Integer value ? value : 0;
                         case "getString" -> rows.get(index).get(args[0]);
                         case "getBigDecimal" -> rows.get(index).get(args[0]);
+                        case "getTimestamp" -> rows.get(index).get(args[0]);
+                        case "getDouble" -> ((Number) rows.get(index).get(args[0])).doubleValue();
+                        case "getLong" -> ((Number) rows.get(index).get(args[0])).longValue();
                         case "close" -> null;
                         default -> throw new UnsupportedOperationException("ResultSet." + method.getName());
                     };

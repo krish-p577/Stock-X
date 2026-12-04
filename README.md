@@ -2,11 +2,13 @@
 
 ### Web UI preview
 
-The web UI reuses the existing authentication and portfolio services. It supports
-sign in, sign out, portfolio creation and browsing, cash deposits, withdrawals
-and transfers, and buying or selling shares. It runs as a local web app on the
-same Java process as the API, so there is no separate frontend build. The other
-features remain available through the TUI and CLI while the web migration continues.
+The web UI reuses the existing authentication, portfolio, and stock services. It
+supports sign in, sign out, portfolio creation and browsing, cash deposits,
+withdrawals and transfers, buying or selling shares, looking up the latest stock
+quote, and recording daily stock data. It runs as a local web app on the same
+Java process as the API, so there is no separate frontend build. Stocklists,
+reviews, friends, and analysis remain available through the TUI and CLI while
+the web migration continues.
 
 With Java 24, PostgreSQL running, and the schema loaded, start it from the project
 directory:
@@ -26,6 +28,10 @@ to override those values. The server listens on `127.0.0.1` only.
 
 Each API request opens and closes its own database connection. Browser sessions
 keep users separate; portfolio ownership checks remain in `PortfolioService`.
+The Stocks page reads the combined `allStockDailyInfo` view and writes new rows
+through `StockService`. Portfolio trading still uses historic `stockDailyInfo`
+prices, as it does in the other interfaces, so a newly recorded price alone does
+not make a stock tradeable in a portfolio.
 The web adapter lives in `src/main/java/cs/toronto/edu/web` and
 `src/main/resources/web`. Run `mvn test` for the service and HTTP checks.
 

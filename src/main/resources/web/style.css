@@ -40,7 +40,6 @@ h2 { font-size: 1.15rem; margin: 0 0 1.1rem; }
 h3 { font-size: 1rem; margin: 0 0 .6rem; }
 p { line-height: 1.5; }
 .muted { color: #9aa5ce; }
-.eyebrow { font-size: .8rem; letter-spacing: .08em; color: #9aa5ce; }
 
 .shell { max-width: 1380px; margin: 0 auto; padding: 2rem clamp(1rem, 3vw, 3rem); }
 .panel { border: 1px solid #414868; }
@@ -51,7 +50,7 @@ p { line-height: 1.5; }
 
 .page-heading { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1.4rem; }
 .page-heading h1 { margin: 0; }
-.page-actions { display: flex; gap: .6rem; }
+.page-actions { display: flex; flex-wrap: wrap; gap: .6rem; }
 .workspace { display: grid; grid-template-columns: minmax(250px, 320px) minmax(0, 1fr); gap: 1.25rem; align-items: start; }
 .list-panel, .detail-panel { padding: 1.4rem; }
 .portfolio-list { display: grid; }
@@ -84,12 +83,19 @@ th { color: #9aa5ce; font-size: .8rem; font-weight: 600; }
 td { font-family: Consolas, monospace; font-size: .9rem; }
 
 .action-form { display: grid; gap: .65rem; margin-top: 1.8rem; padding-top: 1.4rem; border-top: 1px solid #414868; }
+.standalone-form { margin-top: 0; padding-top: 0; border-top: 0; }
 .action-form h3 { margin: 0 0 .2rem; }
 .action-form label { font-size: .85rem; color: #9aa5ce; }
 .action-form input, .action-form select { max-width: 360px; }
 .action-form button { justify-self: start; }
 .form-buttons { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .2rem; }
-.message { min-height: 1.5rem; margin: 1rem 0; color: #7dcfff; }
+.quote-details { margin: 1.5rem 0 0; }
+.quote-details div { display: flex; justify-content: space-between; gap: 1rem; padding: .55rem 0; border-bottom: 1px solid #414868; }
+.quote-details dt { color: #9aa5ce; }
+.quote-details dd { margin: 0; text-align: right; font-family: Consolas, monospace; }
+.daily-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; max-width: 520px; }
+.daily-fields label { display: block; margin-bottom: .4rem; }
+.message { min-height: 1.5rem; margin: 1rem 0; color: #7dcfff; white-space: pre-line; }
 .message.error { color: #f7768e; }
 [hidden] { display: none !important; }
 
@@ -101,4 +107,5 @@ td { font-family: Consolas, monospace; font-size: .9rem; }
   .page-heading { align-items: start; flex-direction: column; }
   .list-panel, .detail-panel { padding: 1rem; }
   .metrics { grid-template-columns: 1fr; }
+  .daily-fields { grid-template-columns: 1fr; }
 }

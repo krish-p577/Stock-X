@@ -26,7 +26,8 @@
         <h1 id="portfolio-title">Your portfolios</h1>
         <div class="page-actions">
           <button id="refresh">Refresh</button>
-          <button id="logout" hidden>Log out</button>
+          <button id="open-stocks">Stocks</button>
+          <button id="logout">Log out</button>
         </div>
       </div>
       <div class="workspace">
@@ -70,6 +71,52 @@
               <div class="form-buttons"><button type="submit" value="buy">Buy</button><button type="submit" value="sell">Sell</button></div>
             </form>
           </div>
+        </section>
+      </div>
+    </section>
+
+    <section id="stock-view" hidden aria-labelledby="stock-title">
+      <div class="page-heading">
+        <h1 id="stock-title">Stocks</h1>
+        <div class="page-actions">
+          <button id="open-portfolios">Portfolios</button>
+          <button id="logout-stocks">Log out</button>
+        </div>
+      </div>
+      <div class="workspace">
+        <section class="panel list-panel" aria-labelledby="quote-title">
+          <h2 id="quote-title">Latest quote</h2>
+          <form id="quote-form" class="action-form standalone-form">
+            <label for="quote-symbol">Symbol</label>
+            <input id="quote-symbol" name="symbol" maxlength="10" required>
+            <button type="submit">Look up</button>
+          </form>
+          <dl id="quote-details" class="quote-details" hidden>
+            <div><dt>Symbol</dt><dd id="quote-name"></dd></div>
+            <div><dt>Recorded</dt><dd id="quote-time"></dd></div>
+            <div><dt>Open</dt><dd id="quote-open"></dd></div>
+            <div><dt>High</dt><dd id="quote-high"></dd></div>
+            <div><dt>Low</dt><dd id="quote-low"></dd></div>
+            <div><dt>Close</dt><dd id="quote-close"></dd></div>
+            <div><dt>Volume</dt><dd id="quote-volume"></dd></div>
+          </dl>
+        </section>
+        <section class="panel detail-panel" aria-labelledby="record-title">
+          <h2 id="record-title">Record daily data</h2>
+          <form id="daily-form" class="action-form standalone-form">
+            <label for="daily-symbol">Symbol</label>
+            <input id="daily-symbol" name="symbol" maxlength="10" required>
+            <label for="daily-date">Date</label>
+            <input id="daily-date" name="date" type="date" required>
+            <div class="daily-fields">
+              <div><label for="daily-open">Open</label><input id="daily-open" name="open" type="number" min="0.01" step="any" required></div>
+              <div><label for="daily-high">High</label><input id="daily-high" name="high" type="number" min="0.01" step="any" required></div>
+              <div><label for="daily-low">Low</label><input id="daily-low" name="low" type="number" min="0.01" step="any" required></div>
+              <div><label for="daily-close">Close</label><input id="daily-close" name="close" type="number" min="0.01" step="any" required></div>
+              <div><label for="daily-volume">Volume</label><input id="daily-volume" name="volume" type="number" min="0" step="1" required></div>
+            </div>
+            <button type="submit">Record</button>
+          </form>
         </section>
       </div>
     </section>

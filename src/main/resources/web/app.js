@@ -19,14 +19,14 @@ async function api(path, options = {}) {
 }
 function showSignedOut() {
   activeId = null;
-  $('logout').hidden = true;
   $('portfolio-view').hidden = true;
+  $('stock-view').hidden = true;
   $('login-view').hidden = false;
 }
 function showSignedIn() {
-  $('logout').hidden = false;
   $('login-view').hidden = true;
   $('portfolio-view').hidden = false;
+  $('stock-view').hidden = true;
 }
 async function loadPortfolios(preferredId = activeId) {
   portfolios = await api('/api/portfolios');
@@ -113,9 +113,21 @@ $('login-form').addEventListener('submit', async event => {
   } catch (error) { handleError(error); }
   finally { button.disabled = false; }
 });
-$('logout').addEventListener('click', async () => {
+async function logOut() {
   try { await api('/api/session', {method: 'DELETE'}); showSignedOut(); message('Signed out.'); }
   catch (error) { handleError(error); }
+}
+$('logout').addEventListener('click', logOut);
+$('logout-stocks').addEventListener('click', logOut);
+$('open-stocks').addEventListener('click', () => {
+  $('portfolio-view').hidden = true;
+  $('stock-view').hidden = false;
+  message();
+});
+$('open-portfolios').addEventListener('click', () => {
+  $('stock-view').hidden = true;
+  $('portfolio-view').hidden = false;
+  message();
 });
 $('refresh').addEventListener('click', () => { message(); loadPortfolios().catch(handleError); });
 async function submitAction(event, path, payload, selectedId) {
@@ -151,6 +163,48 @@ $('trade-form').addEventListener('submit', event => {
   if (id == null) { event.preventDefault(); return; }
   const action = event.submitter.value;
   submitAction(event, `/api/portfolios/${id}/${action}`, {symbol: $('trade-symbol').value.trim(), shares: Number($('trade-shares').value)}, id);
+});
+
+async function loadQuote(symbol) {
+  const quote = await api(`/api/stocks/${encodeURIComponent(symbol)}`);
+  $('quote-name').textContent = quote.symbol;
+  $('quote-time').textContent = quote.timestamp.replace('T', ' ');
+  for (const field of ['open', 'high', 'low', 'close']) {
+    $(`quote-${field}`).textContent = money(quote[field]);
+  }
+  $('quote-volume').textContent = new Intl.NumberFormat('en-CA').format(quote.volume);
+  $('quote-details').hidden = false;
+}
+$('quote-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  const button = event.submitter;
+  button.disabled = true;
+  $('quote-details').hidden = true;
+  message();
+  try { await loadQuote($('quote-symbol').value.trim()); }
+  catch (error) { handleError(error); }
+  finally { button.disabled = false; }
+});
+$('daily-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  const button = event.submitter;
+  button.disabled = true;
+  message();
+  const symbol = $('daily-symbol').value.trim();
+  const data = {
+    symbol, date: $('daily-date').value,
+    open: Number($('daily-open').value), high: Number($('daily-high').value),
+    low: Number($('daily-low').value), close: Number($('daily-close').value),
+    volume: Number($('daily-volume').value)
+  };
+  try {
+    const result = await api('/api/stocks/daily', {method: 'POST', body: JSON.stringify(data)});
+    $('daily-form').reset();
+    $('quote-symbol').value = symbol;
+    await loadQuote(symbol);
+    message(result.message);
+  } catch (error) { handleError(error); }
+  finally { button.disabled = false; }
 });
 
 api('/api/session').then(async session => {
