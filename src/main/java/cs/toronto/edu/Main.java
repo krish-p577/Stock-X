@@ -14,11 +14,12 @@ import cs.toronto.edu.Friends.Friends;
 
 import cs.toronto.edu.Stock.StockMenu;            
 import cs.toronto.edu.Stocklist.StocklistMenu;    
+import cs.toronto.edu.web.WebApplication;
 
 public class Main {
-    enum LaunchMode { TUI, CLI, HELP }
+    enum LaunchMode { TUI, CLI, WEB, HELP }
 
-    private static final String USAGE = "Usage: Stock-X [--tui | --cli | --help] (default: --tui)";
+    private static final String USAGE = "Usage: Stock-X [--web | --tui | --cli | --help] (default: --tui)";
 
     static LaunchMode launchMode(String[] args) {
         if (args.length == 0) return LaunchMode.TUI;
@@ -26,6 +27,7 @@ public class Main {
         return switch (args[0]) {
             case "--tui" -> LaunchMode.TUI;
             case "--cli" -> LaunchMode.CLI;
+            case "--web" -> LaunchMode.WEB;
             case "--help", "-h" -> LaunchMode.HELP;
             default -> throw new IllegalArgumentException("Unknown option: " + args[0]);
         };
@@ -45,6 +47,7 @@ public class Main {
             case HELP -> System.out.println(USAGE);
             case TUI -> runTui();
             case CLI -> runCli();
+            case WEB -> WebApplication.main(new String[0]);
         }
     }
 

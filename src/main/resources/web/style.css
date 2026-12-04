@@ -1,0 +1,104 @@
+:root {
+  color-scheme: dark;
+  font-family: Segoe UI, Arial, sans-serif;
+  font-size: 16px;
+  background: #1a1b26;
+  color: #c0caf5;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; }
+button, input, select { font: inherit; }
+
+button {
+  padding: .65rem .9rem;
+  border: 1px solid #7aa2f7;
+  border-radius: 0;
+  background: transparent;
+  color: #7aa2f7;
+  cursor: pointer;
+}
+button:disabled { opacity: .5; cursor: wait; }
+button:focus-visible, input:focus-visible {
+  outline: 2px solid #7aa2f7;
+  outline-offset: 2px;
+}
+
+input, select {
+  width: 100%;
+  padding: .7rem;
+  border: 1px solid #414868;
+  border-radius: 0;
+  background: transparent;
+  color: #c0caf5;
+}
+input:focus, select:focus { border-color: #7aa2f7; }
+select:focus-visible { outline: 2px solid #7aa2f7; outline-offset: 2px; }
+
+h1 { font-size: clamp(1.7rem, 3vw, 2.2rem); margin: 0 0 .5rem; }
+h2 { font-size: 1.15rem; margin: 0 0 1.1rem; }
+h3 { font-size: 1rem; margin: 0 0 .6rem; }
+p { line-height: 1.5; }
+.muted { color: #9aa5ce; }
+.eyebrow { font-size: .8rem; letter-spacing: .08em; color: #9aa5ce; }
+
+.shell { max-width: 1380px; margin: 0 auto; padding: 2rem clamp(1rem, 3vw, 3rem); }
+.panel { border: 1px solid #414868; }
+.login-panel { width: min(100%, 450px); margin-top: 3rem; padding: 1.5rem; }
+.login-panel form { display: grid; gap: .65rem; margin-top: 1.5rem; }
+.login-panel label { margin-top: .4rem; font-size: .9rem; }
+.login-panel button { margin-top: .7rem; }
+
+.page-heading { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1.4rem; }
+.page-heading h1 { margin: 0; }
+.page-actions { display: flex; gap: .6rem; }
+.workspace { display: grid; grid-template-columns: minmax(250px, 320px) minmax(0, 1fr); gap: 1.25rem; align-items: start; }
+.list-panel, .detail-panel { padding: 1.4rem; }
+.portfolio-list { display: grid; }
+.portfolio-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: .5rem;
+  width: 100%;
+  padding: .8rem .5rem;
+  border: 0;
+  border-bottom: 1px solid #414868;
+  color: #c0caf5;
+  text-align: left;
+}
+.portfolio-item.active { border-color: #7aa2f7; color: #7aa2f7; }
+.portfolio-item .amount { font-family: Consolas, monospace; font-size: .9rem; }
+
+.detail-heading { display: flex; justify-content: space-between; align-items: center; gap: .5rem; border-bottom: 1px solid #414868; margin-bottom: 1.3rem; }
+.detail-heading h2 { margin: 0 0 1rem; }
+.detail-heading #portfolio-id { margin-bottom: 1rem; }
+.metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin-bottom: 1.8rem; }
+.metrics > div { border-bottom: 1px solid #414868; padding: .3rem 0 .8rem; }
+.metrics span, .metrics strong { display: block; }
+.metrics strong { margin-top: .5rem; font-family: Consolas, monospace; font-size: 1.2rem; }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; min-width: 440px; border-collapse: collapse; }
+th, td { padding: .8rem; border-bottom: 1px solid #414868; text-align: left; }
+th { color: #9aa5ce; font-size: .8rem; font-weight: 600; }
+td { font-family: Consolas, monospace; font-size: .9rem; }
+
+.action-form { display: grid; gap: .65rem; margin-top: 1.8rem; padding-top: 1.4rem; border-top: 1px solid #414868; }
+.action-form h3 { margin: 0 0 .2rem; }
+.action-form label { font-size: .85rem; color: #9aa5ce; }
+.action-form input, .action-form select { max-width: 360px; }
+.action-form button { justify-self: start; }
+.form-buttons { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .2rem; }
+.message { min-height: 1.5rem; margin: 1rem 0; color: #7dcfff; }
+.message.error { color: #f7768e; }
+[hidden] { display: none !important; }
+
+@media (max-width: 850px) {
+  .workspace { grid-template-columns: 1fr; }
+  .metrics { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 520px) {
+  .page-heading { align-items: start; flex-direction: column; }
+  .list-panel, .detail-panel { padding: 1rem; }
+  .metrics { grid-template-columns: 1fr; }
+}

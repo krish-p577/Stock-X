@@ -7,6 +7,7 @@ public class MainTest extends TestCase {
         assertEquals(Main.LaunchMode.TUI, Main.launchMode(new String[0]));
         assertEquals(Main.LaunchMode.TUI, Main.launchMode(new String[]{"--tui"}));
         assertEquals(Main.LaunchMode.CLI, Main.launchMode(new String[]{"--cli"}));
+        assertEquals(Main.LaunchMode.WEB, Main.launchMode(new String[]{"--web"}));
         assertEquals(Main.LaunchMode.HELP, Main.launchMode(new String[]{"--help"}));
         assertEquals(Main.LaunchMode.HELP, Main.launchMode(new String[]{"-h"}));
     }

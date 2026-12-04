@@ -3,6 +3,22 @@
 `schema.sql` creates a new database's tables. It does not update existing tables.
 Apply a migration once to an existing database after taking a backup.
 
+## 20261204_reviews_content_timestamps.sql
+
+Sets review content to `VARCHAR(4000) NOT NULL` and both timestamps to
+`TIMESTAMP NOT NULL DEFAULT now()`. Existing null or oversized content is rejected
+without truncation. Missing timestamps use the other timestamp when available,
+otherwise migration time. Existing non-null timestamps are preserved.
+The migration is transactional and safe to rerun.
+
+```powershell
+docker cp .\schema\migrations\20261204_reviews_content_timestamps.sql cscc43-postgres:/tmp/stockx_reviews_migration.sql
+docker exec cscc43-postgres psql -U postgres -d mydb -v ON_ERROR_STOP=1 -f /tmp/stockx_reviews_migration.sql
+```
+
+`modifiedAt` defaults on insertion; updates to a review must explicitly set it
+(the migration does not create an automatic update trigger).
+
 ## 20261203_align_existing_database.sql
 
 This migration updates the original local schema to the schema dated 2026-12-03.

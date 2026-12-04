@@ -1,0 +1,222 @@
+package cs.toronto.edu.web;
+
+import io.javalin.Javalin;
+import junit.framework.TestCase;
+
+import java.lang.reflect.InvocationHandler;
+import java.lang.reflect.Proxy;
+import java.math.BigDecimal;
+import java.net.CookieManager;
+import java.net.CookiePolicy;
+import java.net.ServerSocket;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.util.HashMap;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
+
+/** Exercises the HTTP adapter and browser sessions with a small JDBC stand-in. */
+public class WebApplicationTest extends TestCase {
+    private final FakeDatabase database = new FakeDatabase();
+    private Javalin app;
+    private URI base;
+
+    @Override protected void setUp() throws Exception {
+        try (ServerSocket socket = new ServerSocket(0)) {
+            base = URI.create("http://127.0.0.1:" + socket.getLocalPort());
+        }
+        app = WebApplication.create(database::open).start("127.0.0.1", base.getPort());
+    }
+
+    @Override protected void tearDown() {
+        app.stop();
+    }
+
+    public void testSignInPortfolioReadsDepositAndIsolation() throws Exception {
+        HttpClient alice = browser();
+        HttpClient bob = browser();
+        assertEquals(200, send(alice, "GET", "/", null).statusCode());
+        assertEquals(401, send(alice, "GET", "/api/portfolios", null).statusCode());
+        assertEquals(401, send(alice, "POST", "/api/session", "{\"username\":\"alice\",\"password\":\"wrong\"}").statusCode());
+        assertEquals(200, send(alice, "POST", "/api/session", "{\"username\":\"alice\",\"password\":\"fixture\"}").statusCode());
+        assertTrue(send(alice, "GET", "/api/session", null).body().contains("alice"));
+        assertTrue(send(alice, "GET", "/api/portfolios", null).body().contains("Main"));
+        assertEquals(200, send(alice, "GET", "/api/portfolios/1", null).statusCode());
+        assertEquals(400, send(alice, "POST", "/api/portfolios/1/deposit", "{\"amount\":\"0\"}").statusCode());
+        assertEquals(400, send(alice, "POST", "/api/portfolios/1/deposit", "{\"amount\":\"1.234\"}").statusCode());
+        assertEquals(200, send(alice, "POST", "/api/portfolios/1/deposit", "{\"amount\":\"12.50\"}").statusCode());
+        assertTrue(send(alice, "GET", "/api/portfolios/1", null).body().contains("12.50"));
+        assertEquals(200, send(bob, "POST", "/api/session", "{\"username\":\"bob\",\"password\":\"fixture\"}").statusCode());
+        assertEquals("[]", send(bob, "GET", "/api/portfolios", null).body());
+        assertEquals(404, send(bob, "GET", "/api/portfolios/1", null).statusCode());
+        assertEquals(404, send(bob, "POST", "/api/portfolios/1/deposit", "{\"amount\":\"5.00\"}").statusCode());
+        assertEquals(204, send(alice, "DELETE", "/api/session", null).statusCode());
+        assertEquals(401, send(alice, "GET", "/api/portfolios", null).statusCode());
+        assertEquals(new BigDecimal("12.50"), database.cash);
+        assertTrue("Each DB operation should open its own connection", database.opens.get() >= 8);
+        assertEquals("Every connection should close", database.opens.get(), database.closes.get());
+    }
+
+    public void testPortfolioActionsUseServiceRules() throws Exception {
+        HttpClient alice = browser();
+        HttpClient bob = browser();
+        assertEquals(200, send(alice, "POST", "/api/session", "{\"username\":\"alice\",\"password\":\"fixture\"}").statusCode());
+        assertEquals(400, send(alice, "POST", "/api/portfolios", "{\"name\":\"  \"}").statusCode());
+        assertEquals(201, send(alice, "POST", "/api/portfolios", "{\"name\":\"Savings\"}").statusCode());
+        assertTrue(send(alice, "GET", "/api/portfolios", null).body().contains("Savings"));
+        assertEquals(200, send(alice, "POST", "/api/portfolios/1/deposit", "{\"amount\":\"100.00\"}").statusCode());
+        assertEquals(200, send(alice, "POST", "/api/portfolios/1/withdraw", "{\"amount\":\"10.00\"}").statusCode());
+        assertEquals(400, send(alice, "POST", "/api/portfolios/1/withdraw", "{\"amount\":\"1000.00\"}").statusCode());
+        assertEquals(400, send(alice, "POST", "/api/portfolios/1/transfer", "{\"toId\":1,\"amount\":\"5.00\"}").statusCode());
+        assertEquals(200, send(alice, "POST", "/api/portfolios/1/transfer", "{\"toId\":2,\"amount\":\"30.00\"}").statusCode());
+        assertEquals(400, send(alice, "POST", "/api/portfolios/1/buy", "{\"symbol\":\"STXTST\",\"shares\":0}").statusCode());
+        assertEquals(400, send(alice, "POST", "/api/portfolios/1/buy", "{\"symbol\":\"UNKNOWN\",\"shares\":1}").statusCode());
+        assertEquals(200, send(alice, "POST", "/api/portfolios/1/buy", "{\"symbol\":\"STXTST\",\"shares\":2}").statusCode());
+        assertTrue(send(alice, "GET", "/api/portfolios/1", null).body().contains("STXTST"));
+        assertEquals(400, send(alice, "POST", "/api/portfolios/1/sell", "{\"symbol\":\"STXTST\",\"shares\":3}").statusCode());
+        assertEquals(200, send(alice, "POST", "/api/portfolios/1/sell", "{\"symbol\":\"STXTST\",\"shares\":1}").statusCode());
+        assertEquals(200, send(alice, "POST", "/api/portfolios/1/sell", "{\"symbol\":\"STXTST\",\"shares\":1}").statusCode());
+        assertEquals(200, send(bob, "POST", "/api/session", "{\"username\":\"bob\",\"password\":\"fixture\"}").statusCode());
+        assertEquals(404, send(bob, "POST", "/api/portfolios/1/withdraw", "{\"amount\":\"1.00\"}").statusCode());
+        assertEquals(404, send(bob, "POST", "/api/portfolios/1/transfer", "{\"toId\":2,\"amount\":\"1.00\"}").statusCode());
+        assertEquals(404, send(bob, "POST", "/api/portfolios/1/buy", "{\"symbol\":\"STXTST\",\"shares\":1}").statusCode());
+        assertEquals(new BigDecimal("60.00"), database.cash);
+        assertEquals(new BigDecimal("30.00"), database.secondCash);
+        assertEquals(0, database.shares);
+        assertEquals(database.opens.get(), database.closes.get());
+    }
+
+    private HttpClient browser() {
+        return HttpClient.newBuilder().cookieHandler(new CookieManager(null, CookiePolicy.ACCEPT_ALL)).build();
+    }
+
+    private HttpResponse<String> send(HttpClient browser, String method, String path, String body) throws Exception {
+        HttpRequest.Builder request = HttpRequest.newBuilder(base.resolve(path));
+        if (body != null) request.header("Content-Type", "application/json");
+        request.method(method, body == null ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofString(body));
+        return browser.send(request.build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    private static final class FakeDatabase {
+        BigDecimal cash = new BigDecimal("0.00");
+        BigDecimal secondCash = new BigDecimal("0.00");
+        int shares;
+        int nextId = 2;
+        Map<Integer, String> names = new LinkedHashMap<>(Map.of(1, "Main"));
+        AtomicInteger opens = new AtomicInteger();
+        AtomicInteger closes = new AtomicInteger();
+
+        Connection open() {
+            opens.incrementAndGet();
+            return proxy(Connection.class, (proxy, method, args) -> switch (method.getName()) {
+                case "prepareStatement" -> statement((String) args[0]);
+                case "close" -> { closes.incrementAndGet(); yield null; }
+                case "isClosed" -> false;
+                case "setAutoCommit", "commit", "rollback" -> null;
+                default -> throw new UnsupportedOperationException("Connection." + method.getName());
+            });
+        }
+
+        PreparedStatement statement(String sql) {
+            Map<Integer, Object> params = new HashMap<>();
+            return proxy(PreparedStatement.class, (proxy, method, args) -> switch (method.getName()) {
+                case "setString", "setInt", "setBigDecimal" -> { params.put((Integer) args[0], args[1]); yield null; }
+                case "executeQuery" -> result(sql, params);
+                case "executeUpdate" -> update(sql, params);
+                case "close" -> null;
+                default -> throw new UnsupportedOperationException("PreparedStatement." + method.getName());
+            });
+        }
+
+        int update(String sql, Map<Integer, Object> params) {
+            if (sql.startsWith("INSERT INTO ownsPortfolio")) return 1;
+            if (sql.startsWith("UPDATE Portfolio SET cashAmount = cashAmount + ?")) {
+                int id = (Integer) params.get(2);
+                setCash(id, cashFor(id).add((BigDecimal) params.get(1)));
+                return 1;
+            }
+            if (sql.startsWith("UPDATE Portfolio SET cashAmount = cashAmount - ?")) {
+                int id = (Integer) params.get(2);
+                BigDecimal amount = (BigDecimal) params.get(1);
+                if (cashFor(id).compareTo(amount) < 0) return 0;
+                setCash(id, cashFor(id).subtract(amount));
+                return 1;
+            }
+            if (sql.startsWith("INSERT INTO portfolioHasStock")) { shares += (Integer) params.get(3); return 1; }
+            if (sql.startsWith("DELETE FROM portfolioHasStock")) {
+                if (shares != (Integer) params.get(3)) return 0;
+                shares = 0;
+                return 1;
+            }
+            if (sql.startsWith("UPDATE portfolioHasStock SET shares")) {
+                int count = (Integer) params.get(1);
+                if (shares <= count) return 0;
+                shares -= count;
+                return 1;
+            }
+            throw new AssertionError(sql);
+        }
+
+        BigDecimal cashFor(int id) { return id == 1 ? cash : secondCash; }
+        void setCash(int id, BigDecimal value) { if (id == 1) cash = value; else secondCash = value; }
+
+        ResultSet result(String sql, Map<Integer, Object> params) {
+            List<Map<String, Object>> rows = new ArrayList<>();
+            if (sql.startsWith("SELECT userId, email, username FROM Users")) {
+                String name = (String) params.get(1);
+                if ("fixture".equals(params.get(2)) && ("alice".equals(name) || "bob".equals(name))) {
+                    rows.add(Map.of("userId", "alice".equals(name) ? 1 : 2, "email", name + "@fixture.test", "username", name));
+                }
+            } else if (sql.startsWith("INSERT INTO Portfolio")) {
+                int id = nextId++;
+                names.put(id, (String) params.get(1));
+                rows.add(Map.of("portfolioId", id));
+            } else if (sql.startsWith("SELECT p.portfolioId")) {
+                if (params.get(1).equals(1)) {
+                    for (var portfolio : names.entrySet()) {
+                        int id = portfolio.getKey();
+                        rows.add(Map.of("portfolioId", id, "portfolioName", portfolio.getValue(), "cashAmount", cashFor(id)));
+                    }
+                }
+            } else if (sql.startsWith("SELECT 1 FROM ownsPortfolio")) {
+                if (params.get(1).equals(1) && names.containsKey(params.get(3))) rows.add(Map.of("exists", 1));
+            } else if (sql.startsWith("SELECT portfolioName, cashAmount FROM Portfolio")) {
+                int id = (Integer) params.get(1);
+                rows.add(Map.of("portfolioName", names.get(id), "cashAmount", cashFor(id)));
+            } else if (sql.startsWith("SELECT h.symbol")) {
+                if (shares > 0) rows.add(Map.of("symbol", "STXTST", "shares", shares,
+                        "lastClose", new BigDecimal("10.00"), "marketValue", new BigDecimal("10.00").multiply(BigDecimal.valueOf(shares))));
+            } else if (sql.startsWith("SELECT closeAt FROM stockDailyInfo")) {
+                if ("STXTST".equals(params.get(1))) rows.add(Map.of("closeAt", new BigDecimal("10.00")));
+            } else {
+                throw new AssertionError(sql);
+            }
+            return proxy(ResultSet.class, new InvocationHandler() {
+                int index = -1;
+                @Override public Object invoke(Object proxy, java.lang.reflect.Method method, Object[] args) {
+                    return switch (method.getName()) {
+                        case "next" -> ++index < rows.size();
+                        case "getInt" -> rows.get(index).get(args[0]) instanceof Integer value ? value : 0;
+                        case "getString" -> rows.get(index).get(args[0]);
+                        case "getBigDecimal" -> rows.get(index).get(args[0]);
+                        case "close" -> null;
+                        default -> throw new UnsupportedOperationException("ResultSet." + method.getName());
+                    };
+                }
+            });
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <T> T proxy(Class<T> type, InvocationHandler handler) {
+        return (T) Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[]{type}, handler);
+    }
+}

@@ -1,5 +1,34 @@
 # Stock-X
 
+### Web UI preview
+
+The web UI reuses the existing authentication and portfolio services. It supports
+sign in, sign out, portfolio creation and browsing, cash deposits, withdrawals
+and transfers, and buying or selling shares. It runs as a local web app on the
+same Java process as the API, so there is no separate frontend build. The other
+features remain available through the TUI and CLI while the web migration continues.
+
+With Java 24, PostgreSQL running, and the schema loaded, start it from the project
+directory:
+
+```text
+mvn compile exec:java "-Dexec.mainClass=cs.toronto.edu.Main" "-Dexec.args=--web"
+```
+
+Open `http://127.0.0.1:7070` in a browser and sign in with an existing account.
+After changing Java routes or rebuilding, stop the running web server with Ctrl+C
+and start it again. Maven does not hot reload the server's classes; an older
+process on port 7070 will keep serving its original routes.
+The default database connection is
+`jdbc:postgresql://127.0.0.1:5433/mydb` with user/password `postgres`.
+Set `STOCKX_DB_URL`, `STOCKX_DB_USER`, `STOCKX_DB_PASSWORD`, or `STOCKX_WEB_PORT`
+to override those values. The server listens on `127.0.0.1` only.
+
+Each API request opens and closes its own database connection. Browser sessions
+keep users separate; portfolio ownership checks remain in `PortfolioService`.
+The web adapter lives in `src/main/java/cs/toronto/edu/web` and
+`src/main/resources/web`. Run `mvn test` for the service and HTTP checks.
+
 ### Terminal interface
 
 The TUI supports login, registration, portfolio browsing, creating portfolios,
