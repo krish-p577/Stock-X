@@ -1,19 +1,17 @@
 package cs.toronto.edu.Analysis;
 
 import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Scanner;
 
 public class Analysis{
-    private final Connection conn;
+    private final AnalysisService service;
     private final Scanner scanner;
 
     public Analysis(Connection conn, Scanner scanner) {
-        this.conn = conn;
+        this.service = new AnalysisService(conn);
         this.scanner = scanner;
         
     }
@@ -94,32 +92,17 @@ public class Analysis{
     }
         // find the previous data
         // TODO:  change to make a graph in TUI
-        printHistoricInterval(conn, startTime, endTime, symbol);
+        printHistoricInterval(startTime, endTime, symbol);
     }
 
-    private static void printHistoricInterval(Connection conn, LocalDateTime startTime, LocalDateTime endTime, String symbol) throws SQLException{
-        String sql = "SELECT closeAt FROM stockDailyInfo " +
-                "WHERE symbol = ? AND timestamp BETWEEN ? AND ?";
-
-        try (PreparedStatement stmt = conn.prepareStatement(sql)) {
-            stmt.setString(1, symbol);
-            stmt.setObject(2, endTime);
-            stmt.setObject(3, startTime);
-
-            try (ResultSet datapoints = stmt.executeQuery()) {
-                if (!datapoints.next()) {
-                    System.out.println("No historical closing prices found for " + symbol + " in the selected interval");
-                    return;
-                }
-
-                do {
-                    System.out.println(datapoints.getString("closeAt"));
-                } while (datapoints.next());
-            }
+    private void printHistoricInterval(LocalDateTime startTime, LocalDateTime endTime, String symbol) throws SQLException {
+        var prices = service.getHistoricalPrices(symbol, endTime, startTime);
+        if (prices.isEmpty()) {
+            System.out.println("No historical closing prices found for " + symbol + " in the selected interval");
+            return;
         }
-
+        for (var price : prices) System.out.println(price.close());
     }
-    
     private void stockPrediction(String symbol) throws SQLException {
         LocalDateTime now = LocalDateTime.now();
         LocalDate today = now.toLocalDate();
@@ -162,39 +145,14 @@ public class Analysis{
             break;
         }
 
-        String sql = "SELECT closeAt FROM stockDailyInfo " +
-                "WHERE symbol = ? AND timestamp <= ? AND closeAt IS NOT NULL " +
-                "ORDER BY timestamp DESC LIMIT 30";
-        double totalClose = 0;
-        int count = 0;
-        try (PreparedStatement stmt = conn.prepareStatement(sql)) {
-            stmt.setString(1, symbol);
-            stmt.setObject(2, now);
-
-            try (ResultSet datapoints = stmt.executeQuery()) {
-                while (datapoints.next()) {
-                    totalClose += datapoints.getDouble("closeAt");
-                    count++;
-                }
-            }
-        }
-
-        if (count == 0) {
+        var prices = service.simulatePrices(symbol, now, endDate);
+        if (prices.isEmpty()) {
             System.out.println("No historical closing prices found for " + symbol);
             return;
         }
-
-        double predictedClose = totalClose / count;
-        double dailyGrowth = predictedClose * 0.005;
         System.out.println("Simulated closing prices for " + symbol);
-        for (LocalDate date = today.plusDays(1); !date.isAfter(endDate); date = date.plusDays(1)) {
-            double randomChange = Math.random() * 10 - 5;
-            predictedClose = Math.max(0, predictedClose + randomChange + dailyGrowth);
-            System.out.printf("%s: %.2f%n", date, predictedClose);
-            dailyGrowth *= 1.005;
-        }
+        for (var price : prices) System.out.printf("%s: %.2f%n", price.date(), price.close());
     }
-
     private static void options(){
         System.out.println("1. Historical Charts");
         System.out.println("2. Predict Future Prices");

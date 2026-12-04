@@ -10,7 +10,9 @@ import cs.toronto.edu.Auth.CurrentUser;
 import cs.toronto.edu.Portfolio.PortfolioService;
 import cs.toronto.edu.Stock.StockService;
 import cs.toronto.edu.Stocklist.StocklistService;
+import cs.toronto.edu.Stocklist.ReviewService;
 import cs.toronto.edu.Friends.FriendsService;
+import cs.toronto.edu.Analysis.AnalysisService;
 import junit.framework.TestCase;
 
 public class HomeScreenTest extends TestCase {
@@ -21,10 +23,14 @@ public class HomeScreenTest extends TestCase {
             boolean[] stocksOpened = {false};
             boolean[] stocklistsOpened = {false};
             boolean[] friendsOpened = {false};
+            boolean[] analysisOpened = {false};
             MultiWindowTextGUI gui = new MultiWindowTextGUI(screen) {
                 @Override public WindowBasedTextGUI addWindowAndWait(Window window) {
                     addWindow(window);
-                    if (window.getTitle().equals("Stocks")) {
+                    if (window.getTitle().equals("Analysis")) {
+                        analysisOpened[0] = true;
+                        activate(window, "Back to menu");
+                    } else if (window.getTitle().equals("Stocks")) {
                         stocksOpened[0] = true;
                         activate(window, "Back");
                     } else {
@@ -36,6 +42,8 @@ public class HomeScreenTest extends TestCase {
                         assertTrue("Stocklists Back preserves session", getWindows().contains(window));
                         activate(window, "Friends");
                         assertTrue("Friends Back preserves session", getWindows().contains(window));
+                        activate(window, "Analysis");
+                        assertTrue("Analysis Back preserves session", getWindows().contains(window));
                         activate(window, "Log out");
                     }
                     return this;
@@ -73,10 +81,12 @@ public class HomeScreenTest extends TestCase {
                     }
                 };
                 assertTrue("Log out returns to authentication", new HomeScreen(gui, tasks, user, portfolios,
-                        new StockService(null), stocklists, friends).show());
+                        new StockService(null), stocklists, friends, new AnalysisService(null),
+                        new ReviewService(null, user)).show());
                 assertTrue("Stocks section opened", stocksOpened[0]);
                 assertTrue("Stocklists section opened", stocklistsOpened[0]);
                 assertTrue("Friends section opened", friendsOpened[0]);
+                assertTrue("Analysis section opened", analysisOpened[0]);
                 assertTrue("All windows closed", gui.getWindows().isEmpty());
             }
         }

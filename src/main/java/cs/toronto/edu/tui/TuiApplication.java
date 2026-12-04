@@ -9,7 +9,9 @@ import cs.toronto.edu.Auth.CurrentUser;
 import cs.toronto.edu.Portfolio.PortfolioService;
 import cs.toronto.edu.Stock.StockService;
 import cs.toronto.edu.Stocklist.StocklistService;
+import cs.toronto.edu.Stocklist.ReviewService;
 import cs.toronto.edu.Friends.FriendsService;
+import cs.toronto.edu.Analysis.AnalysisService;
 import java.io.IOException;
 import java.sql.Connection;
 import java.util.Locale;
@@ -44,7 +46,8 @@ public final class TuiApplication {
                     gui.setTheme(TuiStyle.theme(user.username));
                     if (!new HomeScreen(gui, tasks, user, new PortfolioService(connection, user),
                             new StockService(connection), new StocklistService(connection, user),
-                            new FriendsService(connection, user)).show()) {
+                            new FriendsService(connection, user), new AnalysisService(connection),
+                            new ReviewService(connection, user)).show()) {
                         return;
                     }
                 }

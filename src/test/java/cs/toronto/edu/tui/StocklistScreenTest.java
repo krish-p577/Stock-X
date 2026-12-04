@@ -17,6 +17,7 @@ public class StocklistScreenTest extends TestCase {
 
     public void testSelectionPreservesIdentityAndDisablesNonownerActions() throws Exception {
         AtomicInteger loads = new AtomicInteger();
+        AtomicInteger reviewed = new AtomicInteger(-1);
         StocklistService service = new StocklistService(null, null) {
             @Override public List<StocklistSummary> getAccessibleStocklists() {
                 return loads.incrementAndGet() == 1 ? List.of(OWN, PUBLIC) : List.of(PUBLIC, OWN);
@@ -28,6 +29,12 @@ public class StocklistScreenTest extends TestCase {
             MultiWindowTextGUI gui = new MultiWindowTextGUI(screen) {
                 @Override public void waitForWindowToClose(Window window) {
                     try {
+                        if (window.getTitle().equals("Reviews")) {
+                            pump(this, () -> text(terminal).contains("No reviews to show."));
+                            assertEquals(9, reviewed.get());
+                            activate(window, "Back to stocklists");
+                            return;
+                        }
                         pump(this, () -> text(terminal).contains("Active stocklist: [7] Watchlist (owner)"));
                         assertTrue(button(window.getComponent(), "Add stock").isEnabled());
                         handleInput(new KeyStroke(KeyType.ArrowDown));
@@ -40,13 +47,24 @@ public class StocklistScreenTest extends TestCase {
                         pump(this, () -> loads.get() == 2 && text(terminal).indexOf("Market") < text(terminal).indexOf("Watchlist"));
                         assertTrue(text(terminal).contains("Active stocklist: [9] Market (view only)"));
                         assertFalse(button(window.getComponent(), "Share with friend").isEnabled());
+                        assertTrue(button(window.getComponent(), "Reviews").isEnabled());
+                        activate(window, "Reviews");
+                        assertEquals(9, reviewed.get());
                         activate(window, "Back to menu");
                     } catch (Exception e) { throw new AssertionError(e); }
                     finally { window.close(); }
                 }
             };
             gui.setTheme(TuiStyle.theme());
-            try (UiTasks tasks = new UiTasks(gui)) { new StocklistScreen(gui, tasks, service).show(); }
+            try (UiTasks tasks = new UiTasks(gui)) {
+                var user = new cs.toronto.edu.Auth.CurrentUser(1, "alice@example.com", "alice");
+                new StocklistScreen(gui, tasks, service,
+                        new cs.toronto.edu.Stocklist.ReviewService(null, user) {
+                            @Override public List<Review> getReviews(int stocklistId) {
+                                reviewed.set(stocklistId); return List.of();
+                            }
+                        }, user).show();
+            }
         }
     }
 

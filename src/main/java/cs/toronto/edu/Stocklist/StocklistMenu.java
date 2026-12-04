@@ -77,16 +77,16 @@ public class StocklistMenu {
                     System.out.println(service.deleteStocklist(readInt("List id:")).message());
                     break;
                                 case "11":
-                    reviews.writeReview(readInt("List id:"), readText("Your review (one line, max 4000 characters):"));
+                    System.out.println(reviews.writeReview(readInt("List id:"), readText("Your review (one line, max 4000 characters):")).message());
                     break;
                 case "12":
                     reviews.viewReviews(readInt("List id:"));
                     break;
                 case "13":
-                    reviews.deleteMyReview(readInt("List id:"));
+                    System.out.println(reviews.deleteMyReview(readInt("List id:")).message());
                     break;
                 case "14":
-                    reviews.deleteReviewOnMyList(readInt("List id:"), readText("Reviewer's username:"));
+                    System.out.println(reviews.deleteReviewOnMyList(readInt("List id:"), readText("Reviewer's username:")).message());
                     break;
                 case "q":
                     return;

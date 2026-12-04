@@ -4,6 +4,8 @@ import com.googlecode.lanterna.gui2.*;
 import com.googlecode.lanterna.gui2.table.*;
 import com.googlecode.lanterna.input.KeyStroke;
 import cs.toronto.edu.Stocklist.StocklistService;
+import cs.toronto.edu.Stocklist.ReviewService;
+import cs.toronto.edu.Auth.CurrentUser;
 import cs.toronto.edu.Stocklist.StocklistService.*;
 import java.util.ArrayList;
 import java.util.List;
@@ -15,9 +17,13 @@ final class StocklistScreen {
     private final MultiWindowTextGUI gui;
     private final UiTasks tasks;
     private final StocklistService service;
+    private final ReviewService reviews;
+    private final CurrentUser user;
 
-    StocklistScreen(MultiWindowTextGUI gui, UiTasks tasks, StocklistService service) {
+    StocklistScreen(MultiWindowTextGUI gui, UiTasks tasks, StocklistService service,
+            ReviewService reviews, CurrentUser user) {
         this.gui = gui; this.tasks = tasks; this.service = service;
+        this.reviews = reviews; this.user = user;
     }
 
     void show() {
@@ -62,9 +68,10 @@ final class StocklistScreen {
         Button share = new Button("Share with friend");
         Button unshare = new Button("Stop sharing");
         Button delete = new Button("Delete stocklist");
+        Button review = new Button("Reviews");
         ownerActions.addAll(List.of(add, remove, makePublic, makePrivate, share, unshare, delete));
         List<Button> controls = List.of(create, view, add, remove, makePublic, makePrivate,
-                share, unshare, delete, refresh, back);
+                share, unshare, delete, refresh, review, back);
         selectionChanged[0] = () -> {
             int row = table.getSelectedRow();
             StocklistSummary selected = row >= 0 && row < lists.size() ? lists.get(row) : null;
@@ -73,6 +80,7 @@ final class StocklistScreen {
             if (!tasks.isBusy()) {
                 ownerActions.forEach(button -> button.setEnabled(selected != null && selected.owned()));
                 view.setEnabled(selected != null);
+                review.setEnabled(selected != null);
             }
         };
         String[] outcome = {null};
@@ -111,6 +119,12 @@ final class StocklistScreen {
         share.addListener(button -> edit.accept(list -> forms.share(list, true)));
         unshare.addListener(button -> edit.accept(list -> forms.share(list, false)));
         delete.addListener(button -> edit.accept(forms::delete));
+        review.addListener(button -> {
+            int row = table.getSelectedRow();
+            if (tasks.isBusy() || row < 0 || row >= lists.size()) return;
+            new ReviewScreen(gui, tasks, reviews, user, lists.get(row)).show();
+            selectionChanged[0].run();
+        });
         refresh.addListener(button -> load.run());
         Runnable open = () -> {
             int row = table.getSelectedRow();
