@@ -30,7 +30,7 @@ public class StocklistService{
     }
 
     // HELPER: Returns true if the current user is the owner
-    private boolean isOwner(int stocklistId) throws SQLException{
+    public boolean isOwner(int stocklistId) throws SQLException{
         String sql = "SELECT stocklistId FROM ownsStocklist WHERE stocklistId = ? AND userId = ? AND email = ?";
         try(PreparedStatement stmt = conn.prepareStatement(sql)){
             stmt.setInt(1, stocklistId);
@@ -43,7 +43,7 @@ public class StocklistService{
     }
 
     // HELPER: this is to see if the stocklist is set to public 
-    private boolean isPublic(int stocklistId) throws SQLException{
+    public boolean isPublic(int stocklistId) throws SQLException{
         String sql = "SELECT isPublic FROM Stocklist WHERE stocklistId = ?";
         try(PreparedStatement stmt = conn.prepareStatement(sql)){
             stmt.setInt(1, stocklistId);
@@ -86,7 +86,7 @@ public class StocklistService{
         }
     }
     // HELPER: Finds another user by username. Returns null if there is no such user.
-    private CurrentUser findUser(String username) throws SQLException {
+    public CurrentUser findUser(String username) throws SQLException {
         String sql = "SELECT userId, email, username FROM Users WHERE username = ?";
         try (PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setString(1, username);

@@ -30,9 +30,9 @@ CREATE TABLE Reviews(
     stocklistId INT,
     FOREIGN KEY (stocklistId) REFERENCES Stocklist(stocklistId),
     PRIMARY KEY (userId, email, stocklistId),
-    content VARCHAR(9000),
-    createdAt TIMESTAMP,
-    modifiedAt TIMESTAMP
+    content VARCHAR(4000) NOT NULL,
+    createdAt TIMESTAMP NOT NULL DEFAULT now(),
+    modifiedAt TIMESTAMP NOT NULL DEFAULT now()
 );
 
 CREATE TABLE stockDailyInfo(
