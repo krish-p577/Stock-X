@@ -10,6 +10,57 @@ import java.util.Objects;
 
 /** Review text and confirmations; access rules and database changes stay in the service. */
 final class ReviewForms {
+    /** Own-review cleanup remains available after access to a list is revoked. */
+    static String deleteOwnById(MultiWindowTextGUI gui, UiTasks tasks, ReviewService service) {
+        BasicWindow window = TuiStyle.page("Delete my review by ID");
+        Panel panel = new Panel(new LinearLayout(Direction.VERTICAL));
+        panel.addComponent(TuiStyle.heading("stock-x / stocklists / delete my review"));
+        panel.addComponent(new Label("Use this for a stocklist you can no longer view."));
+        panel.addComponent(new Label("Stocklist ID"));
+        TextBox id = new TextBox(new TerminalSize(20, 1));
+        panel.addComponent(id);
+        Label status = new Label("Only the review owned by your account will be removed.");
+        String[] outcome = {null};
+        Button next = new Button("Continue", () -> {
+            int stocklistId;
+            try {
+                stocklistId = Integer.parseInt(id.getText().trim());
+                if (stocklistId <= 0) throw new NumberFormatException();
+            } catch (NumberFormatException error) {
+                status.setText("Enter a positive stocklist ID."); id.takeFocus(); return;
+            }
+            String result = confirmOwnById(gui, tasks, service, stocklistId);
+            if (result != null) { outcome[0] = result; window.close(); }
+        });
+        panel.addComponent(next);
+        panel.addComponent(new Button("Back", window::close));
+        panel.addComponent(status);
+        window.setComponent(panel); gui.addWindowAndWait(window);
+        return outcome[0];
+    }
+
+    private static String confirmOwnById(MultiWindowTextGUI gui, UiTasks tasks,
+            ReviewService service, int stocklistId) {
+        BasicWindow window = TuiStyle.page("Delete review");
+        Panel panel = new Panel(new LinearLayout(Direction.VERTICAL));
+        panel.addComponent(TuiStyle.heading("stock-x / stocklists / delete my review"));
+        panel.addComponent(new Label("Delete your review on stocklist [" + stocklistId + "]?"));
+        Label status = new Label("Only your review is removed, not the stocklist.");
+        String[] outcome = {null};
+        Button cancel = new Button("Cancel", window::close);
+        Button confirm = new Button("Confirm delete");
+        confirm.addListener(button -> tasks.submit(List.of(cancel, confirm), status,
+                () -> service.deleteMyReview(stocklistId), result -> {
+                    if (result.success()) { outcome[0] = result.message(); window.close(); }
+                    else { status.setText(result.message()); cancel.takeFocus(); }
+                }));
+        Panel actions = new Panel(new LinearLayout(Direction.HORIZONTAL));
+        actions.addComponent(cancel); actions.addComponent(confirm);
+        panel.addComponent(actions); panel.addComponent(status);
+        window.setComponent(panel); gui.addWindowAndWait(window);
+        return outcome[0];
+    }
+
     private final MultiWindowTextGUI gui;
     private final UiTasks tasks;
     private final ReviewService service;
@@ -28,6 +79,11 @@ final class ReviewForms {
             panel.addComponent(new Label("Edited: " + date(review.modifiedAt())));
         TextBox text = new TextBox(new TerminalSize(62, 8), review.content(), TextBox.Style.MULTI_LINE)
                 .setReadOnly(true);
+        // Read-only navigation uses the full viewport height. A horizontal
+        // scrollbar otherwise hides the last line of long multiline reviews.
+        TextBox.DefaultTextBoxRenderer readerRenderer = new TextBox.DefaultTextBoxRenderer();
+        readerRenderer.setHideScrollBars(true);
+        text.setRenderer(readerRenderer);
         panel.addComponent(text.withBorder(Borders.singleLine("Review")));
         panel.addComponent(new Label("Arrow keys: scroll text | Tab: Back"));
         panel.addComponent(new Button("Back", window::close));

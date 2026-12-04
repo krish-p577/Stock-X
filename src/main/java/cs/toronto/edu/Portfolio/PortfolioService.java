@@ -222,27 +222,33 @@ public class PortfolioService {
         }
         BigDecimal proceeds = price.multiply(BigDecimal.valueOf(shares)).setScale(2, RoundingMode.HALF_UP);
 
+        // Full sales delete the holding directly: CHECK (shares > 0) forbids
+        // decrementing to zero first. Partial sales always leave positive shares.
+        String deleteHolding = "DELETE FROM portfolioHasStock " +
+                               "WHERE portfolioId = ? AND symbol = ? AND shares = ?";
         String removeShares = "UPDATE portfolioHasStock SET shares = shares - ? " +
-                              "WHERE portfolioId = ? AND symbol = ? AND shares >= ?";
-        String deleteEmpty = "DELETE FROM portfolioHasStock " +
-                             "WHERE portfolioId = ? AND symbol = ? AND shares = 0";
+                              "WHERE portfolioId = ? AND symbol = ? AND shares > ?";
 
         conn.setAutoCommit(false);
         try {
-            try (PreparedStatement stmt = conn.prepareStatement(removeShares)) {
-                stmt.setInt(1, shares);
-                stmt.setInt(2, portfolioId);
-                stmt.setString(3, symbol);
-                stmt.setInt(4, shares);
-                if (stmt.executeUpdate() == 0) {
-                    conn.rollback();
-                    return new OperationResult(false, "You don't own " + shares + " shares of " + symbol + ".");
-                }
-            }
-            try (PreparedStatement stmt = conn.prepareStatement(deleteEmpty)) {
+            boolean soldAll;
+            try (PreparedStatement stmt = conn.prepareStatement(deleteHolding)) {
                 stmt.setInt(1, portfolioId);
                 stmt.setString(2, symbol);
-                stmt.executeUpdate();
+                stmt.setInt(3, shares);
+                soldAll = stmt.executeUpdate() == 1;
+            }
+            if (!soldAll) {
+                try (PreparedStatement stmt = conn.prepareStatement(removeShares)) {
+                    stmt.setInt(1, shares);
+                    stmt.setInt(2, portfolioId);
+                    stmt.setString(3, symbol);
+                    stmt.setInt(4, shares);
+                    if (stmt.executeUpdate() == 0) {
+                        conn.rollback();
+                        return new OperationResult(false, "You don't own " + shares + " shares of " + symbol + ".");
+                    }
+                }
             }
             addCash(portfolioId, proceeds);
             conn.commit();

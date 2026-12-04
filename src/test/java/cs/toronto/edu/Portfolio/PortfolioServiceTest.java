@@ -40,17 +40,42 @@ public class PortfolioServiceTest extends TestCase {
     }
 
     public void testSellInsufficientSharesRollsBackWithoutCreditingCash() throws Exception {
-        Script script = new Script(List.of(Map.of()), List.of(Map.of("closeAt", BigDecimal.TEN)), 0);
+        Script script = new Script(List.of(Map.of()), List.of(Map.of("closeAt", BigDecimal.TEN)), 0, 0);
         assertFalse(script.service().sellStock(8, "ABC", 3).success());
         assertEquals(List.of("auto:false", "rollback", "auto:true"), script.events);
-        assertEquals(3, script.used);
+        assertEquals(4, script.used);
     }
 
-    public void testSellSuccessRemovesSharesAndCreditsRoundedProceeds() throws Exception {
-        Script script = new Script(List.of(Map.of()), List.of(Map.of("closeAt", new BigDecimal("1.005"))), 1, 1, 1);
+    public void testPartialSaleLeavesPositiveHoldingAndCreditsRoundedProceeds() throws Exception {
+        Script script = new Script(List.of(Map.of()), List.of(Map.of("closeAt", new BigDecimal("1.005"))), 0, 1, 1);
         assertTrue(script.service().sellStock(8, "ABC", 3).success());
         assertEquals(new BigDecimal("3.02"), script.bindings.get(4).get(1));
+        assertEquals(Map.of(1, 8, 2, "ABC", 3, 3), script.bindings.get(2));
+        assertEquals(Map.of(1, 3, 2, 8, 3, "ABC", 4, 3), script.bindings.get(3));
+        assertTrue(script.sql.get(3).contains("shares > ?"));
         assertEquals(List.of("auto:false", "commit", "auto:true"), script.events);
+    }
+
+    public void testFullSaleDeletesHoldingBeforeCreditingCashWithoutZeroShareUpdate() throws Exception {
+        Script script = new Script(List.of(Map.of()), List.of(Map.of("closeAt", new BigDecimal("1.005"))), 1, 1);
+        assertTrue(script.service().sellStock(8, "ABC", 3).success());
+        assertEquals(Map.of(1, 8, 2, "ABC", 3, 3), script.bindings.get(2));
+        assertTrue(script.sql.get(2).startsWith("DELETE FROM portfolioHasStock"));
+        assertEquals(new BigDecimal("3.02"), script.bindings.get(3).get(1));
+        assertEquals(4, script.used);
+        assertEquals(List.of("auto:false", "commit", "auto:true"), script.events);
+    }
+
+    public void testSaleDatabaseFailureRollsBackHoldingChangeAndRestoresConnection() throws Exception {
+        SQLException failure = new SQLException("cash credit failed");
+        Script full = new Script(List.of(Map.of()), List.of(Map.of("closeAt", BigDecimal.TEN)), 1, failure);
+        try { full.service().sellStock(8, "ABC", 3); fail("Credit failure must propagate"); }
+        catch (SQLException expected) { assertSame(failure, expected); }
+        assertEquals(List.of("auto:false", "rollback", "auto:true"), full.events);
+        Script partial = new Script(List.of(Map.of()), List.of(Map.of("closeAt", BigDecimal.TEN)), 0, failure);
+        try { partial.service().sellStock(8, "ABC", 3); fail("Holding update failure must propagate"); }
+        catch (SQLException expected) { assertSame(failure, expected); }
+        assertEquals(List.of("auto:false", "rollback", "auto:true"), partial.events);
     }
 
     public void testTransferRollsBackOnInsufficientFundsOrDatabaseFailure() throws Exception {
@@ -88,6 +113,7 @@ public class PortfolioServiceTest extends TestCase {
         private final Object[] results;
         private final List<String> events = new ArrayList<>();
         private final List<Map<Integer, Object>> bindings = new ArrayList<>();
+        private final List<String> sql = new ArrayList<>();
         private int used;
 
         Script(Object... results) { this.results = results; }
@@ -100,6 +126,7 @@ public class PortfolioServiceTest extends TestCase {
                             case "commit", "rollback": events.add(method.getName()); return null;
                             case "prepareStatement":
                                 if (used == results.length) throw new AssertionError("Unexpected SQL: " + args[0]);
+                                sql.add((String) args[0]);
                                 Object result = results[used++];
                                 Map<Integer, Object> parameters = new HashMap<>();
                                 bindings.add(parameters);

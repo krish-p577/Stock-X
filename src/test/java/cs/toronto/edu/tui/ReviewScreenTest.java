@@ -15,6 +15,101 @@ import java.util.concurrent.atomic.AtomicInteger;
 import junit.framework.TestCase;
 
 public class ReviewScreenTest extends TestCase {
+    public void testDeleteOwnReviewByIdCancelsWithoutDatabaseAccess() throws Exception {
+        runDeleteOwnById(false);
+    }
+
+    public void testDeleteOwnReviewByIdUsesExactIdOnWorker() throws Exception {
+        runDeleteOwnById(true);
+    }
+
+    private void runDeleteOwnById(boolean confirm) throws Exception {
+        AtomicInteger calls = new AtomicInteger();
+        Thread ui = Thread.currentThread();
+        ReviewService service = new ReviewService(null, USER) {
+            @Override public OperationResult deleteMyReview(int stocklistId) {
+                assertNotSame(ui, Thread.currentThread()); assertEquals(42, stocklistId);
+                calls.incrementAndGet(); return new OperationResult(true, "Your review was deleted.");
+            }
+        };
+        DefaultVirtualTerminal terminal = new DefaultVirtualTerminal(new TerminalSize(70, 24));
+        try (TerminalScreen screen = new TerminalScreen(terminal)) {
+            screen.startScreen();
+            MultiWindowTextGUI gui = new MultiWindowTextGUI(screen) {
+                @Override public WindowBasedTextGUI addWindowAndWait(Window window) {
+                    addWindow(window);
+                    try {
+                        updateScreen();
+                        if (window.getTitle().equals("Delete my review by ID")) {
+                            TextBox id = find(window.getComponent(), TextBox.class);
+                            id.setText("-1"); activate(window, "Continue"); updateScreen();
+                            assertTrue(text(terminal).contains("Enter a positive stocklist ID."));
+                            assertEquals(0, calls.get());
+                            id.setText("42"); activate(window, "Continue");
+                            if (!confirm) activate(window, "Back");
+                        } else {
+                            assertTrue(text(terminal).contains("stocklist [42]"));
+                            assertEquals("Cancel", ((Button) window.getFocusedInteractable()).getLabel());
+                            if (confirm) {
+                                activate(window, "Confirm delete");
+                                pump(this, () -> !getWindows().contains(window));
+                            } else {
+                                handleInput(new KeyStroke(KeyType.Enter));
+                                assertFalse(getWindows().contains(window));
+                            }
+                        }
+                    } catch (Exception e) { throw new AssertionError(e); }
+                    finally { window.close(); }
+                    return this;
+                }
+            };
+            gui.setTheme(TuiStyle.theme("alice"));
+            try (UiTasks tasks = new UiTasks(gui)) {
+                String result = ReviewForms.deleteOwnById(gui, tasks, service);
+                assertEquals(confirm ? "Your review was deleted." : null, result);
+                assertEquals(confirm ? 1 : 0, calls.get());
+            }
+        }
+    }
+
+    public void testLongReviewScrollsAndBackRemainsVisibleAfterResize() throws Exception {
+        String content = ("A long review line " + "x".repeat(100) + "\n").repeat(30) + "FINAL REVIEW LINE";
+        Review review = new Review(2, "other@example.com", "reviewer", content, TIME, TIME);
+        DefaultVirtualTerminal terminal = new DefaultVirtualTerminal(new TerminalSize(80, 24));
+        try (TerminalScreen screen = new TerminalScreen(terminal)) {
+            screen.startScreen();
+            MultiWindowTextGUI gui = new MultiWindowTextGUI(screen) {
+                @Override public WindowBasedTextGUI addWindowAndWait(Window window) {
+                    addWindow(window);
+                    try {
+                        updateScreen();
+                        TextBox reader = find(window.getComponent(), TextBox.class);
+                        assertTrue(reader.isReadOnly());
+                        assertEquals(content, reader.getText());
+                        assertTrue(text(terminal).contains("// Back"));
+                        terminal.setTerminalSize(new TerminalSize(70, 24));
+                        screen.doResizeIfNecessary(); updateScreen();
+                        assertTrue(text(terminal).contains("// Back"));
+                        reader.takeFocus();
+                        for (int i = 0; i < 35; i++) handleInput(new KeyStroke(KeyType.ArrowDown));
+                        updateScreen();
+                        assertTrue("Long reviews scroll vertically", reader.getRenderer().getViewTopLeft().getRow() > 0);
+                        assertTrue("Last line remains reachable at " + reader.getRenderer().getViewTopLeft()
+                                + "\n" + text(terminal), text(terminal).contains("FINAL REVIEW LINE"));
+                        activate(window, "Back");
+                        assertFalse(getWindows().contains(window));
+                    } catch (Exception e) { throw new AssertionError(e); }
+                    finally { window.close(); }
+                    return this;
+                }
+            };
+            gui.setTheme(TuiStyle.theme("alice"));
+            try (UiTasks tasks = new UiTasks(gui)) {
+                new ReviewForms(gui, tasks, new ReviewService(null, USER), LIST).read(review);
+            }
+        }
+    }
+
     private static final CurrentUser USER = new CurrentUser(1, "alice@example.com", "same-name");
     private static final Timestamp TIME = Timestamp.valueOf("2026-12-04 12:00:00");
     private static final Review OWN = new Review(1, USER.email, "same-name", "My original review", TIME, TIME);

@@ -45,7 +45,7 @@ final class StocklistScreen {
                 selectionChanged[0].run(); return result;
             }
         };
-        table.setVisibleRows(6);
+        table.setVisibleRows(5);
         table.setCellSelection(false);
         table.setEscapeByArrowKey(false);
         table.setTableCellRenderer(new DefaultTableCellRenderer<>() {
@@ -69,9 +69,10 @@ final class StocklistScreen {
         Button unshare = new Button("Stop sharing");
         Button delete = new Button("Delete stocklist");
         Button review = new Button("Reviews");
+        Button deleteOwnById = new Button("Delete my review by ID");
         ownerActions.addAll(List.of(add, remove, makePublic, makePrivate, share, unshare, delete));
         List<Button> controls = List.of(create, view, add, remove, makePublic, makePrivate,
-                share, unshare, delete, refresh, review, back);
+                share, unshare, delete, refresh, review, deleteOwnById, back);
         selectionChanged[0] = () -> {
             int row = table.getSelectedRow();
             StocklistSummary selected = row >= 0 && row < lists.size() ? lists.get(row) : null;
@@ -123,6 +124,10 @@ final class StocklistScreen {
             int row = table.getSelectedRow();
             if (tasks.isBusy() || row < 0 || row >= lists.size()) return;
             new ReviewScreen(gui, tasks, reviews, user, lists.get(row)).show();
+            selectionChanged[0].run();
+        });
+        deleteOwnById.addListener(button -> {
+            if (!tasks.isBusy()) completed.accept(ReviewForms.deleteOwnById(gui, tasks, reviews));
             selectionChanged[0].run();
         });
         refresh.addListener(button -> load.run());

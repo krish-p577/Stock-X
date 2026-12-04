@@ -1,17 +1,26 @@
 # Stock-X
 
-### Lanterna migration preview
+### Terminal interface
 
 The TUI supports login, registration, portfolio browsing, creating portfolios,
 deposits, withdrawals, buying/selling stocks, cash transfers, latest stock quotes,
 recording daily stock data, stocklist management and reviews, friend requests,
 Analysis, and logout.
-The original CLI remains the default while the remaining features migrate.
-From the project directory, launch the preview with:
+The TUI is the default. From the project directory, launch it with Java 24 and Maven:
 
 ```text
-mvn compile exec:java "-Dexec.mainClass=cs.toronto.edu.Main" "-Dexec.args=--tui"
+mvn compile exec:java "-Dexec.mainClass=cs.toronto.edu.Main"
 ```
+
+The original interface remains available with `--cli`:
+
+```text
+mvn compile exec:java "-Dexec.mainClass=cs.toronto.edu.Main" "-Dexec.args=--cli"
+```
+
+`--tui` still works explicitly. Use `--help` for launch options. Use a terminal
+area of at least 80 columns by 24 rows for the full layouts. Resizing retains
+the current view; tables and long review text scroll with arrow keys when focused.
 
 The interface uses the Tokyo Night palette with bordered, top-left pages,
 `// action \\` buttons, and an 18-point font in the Swing terminal window.
@@ -30,6 +39,9 @@ own review (up to 4000 characters, including line breaks), or delete your review
 The editor preloads your existing text. Owners can remove a selected review;
 deletion confirmations default to Cancel. Owners and viewers of public lists can
 read all reviews, while viewers of shared, non-public lists see only their own.
+If access to a list has been revoked, Delete my review by ID in the Stocklists
+menu still lets you remove your own review using the known list ID. It asks for
+confirmation and does not allow deleting someone else's review.
 Friends lets you send a request using a username and email, view received pending
 requests, accept or decline the selected request, and view current friends.
 Request selection uses both the requester's ID and email; refreshed requests
@@ -50,7 +62,7 @@ the same portfolio selected by ID. Portfolio and stock-holdings tables have
 their own borders. The portfolio screen also provides
 Refresh, Log out, and Quit actions. On Windows the application explicitly opens
 Lanterna's Swing terminal window, including when launched from PowerShell or an
-IDE. No switch to `javaw` is required. This preview requires a graphical Windows
+IDE. No switch to `javaw` is required. The TUI requires a graphical Windows
 desktop; it does not render inside PowerShell or Windows Terminal. On Linux/macOS,
 Lanterna retains its normal terminal detection. For terminal-only use on Windows,
 run with a Linux JDK inside WSL (and configure its database connection as needed).
@@ -72,6 +84,27 @@ are nested in that service, like the other feature services.
 review records and operation outcomes. Both interfaces use these same operations.
 Run `mvn test` for service and headless interface regression checks.
 
+The opt-in PostgreSQL integration check covers real queries and service mutations
+in a new disposable schema, including full portfolio sales and review visibility.
+It uses savepoints for service transactions and rolls back all fixtures and the
+schema. It requires permission to create schemas; it does not modify existing
+application rows. Run it from the project directory with PostgreSQL available:
+
+```text
+mvn test-compile exec:java "-Dexec.classpathScope=test" "-Dexec.mainClass=cs.toronto.edu.integration.DatabaseIntegrationCheck"
+```
+
+It defaults to the local application database. Override `STOCKX_TEST_DB_URL`,
+`STOCKX_TEST_DB_USER`, and `STOCKX_TEST_DB_PASSWORD` for a different test database.
+The regular `mvn test` suite does not require PostgreSQL.
+
+Existing data-source behavior is preserved: Stocks and stocklist values use
+`allStockDailyInfo`, including newly entered data; portfolio trading/values and
+Analysis use historical `stockDailyInfo`. Analysis simulation is the existing
+random model, and graphs remain deferred. Schema changes for existing databases
+must be applied through the scripts in `schema/migrations`, not by rerunning
+`schema.sql` over existing tables.
+
 ( currently in progress ! ) 
 
 Build and track the portfolios of you and your friends. 
@@ -79,7 +112,7 @@ Build and track the portfolios of you and your friends.
 stack
 - PostgreSQL
 - Java
-- TUI (tbd) 
+- Lanterna TUI
 - GCP VM 
 
 
@@ -108,10 +141,6 @@ docker ps
 docker logs cscc43-postgres
 docker exec cscc43-postgres pg_isready -U postgres -d mydb
 ```
-
-
-The starter still inserts into and queries `testtbl`. Creating `mydb` alone does not create this table. Run this once:
-
 
 
 ### to compile and run 

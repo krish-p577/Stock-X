@@ -16,12 +16,39 @@ import cs.toronto.edu.Stock.StockMenu;
 import cs.toronto.edu.Stocklist.StocklistMenu;    
 
 public class Main {
+    enum LaunchMode { TUI, CLI, HELP }
+
+    private static final String USAGE = "Usage: Stock-X [--tui | --cli | --help] (default: --tui)";
+
+    static LaunchMode launchMode(String[] args) {
+        if (args.length == 0) return LaunchMode.TUI;
+        if (args.length != 1) throw new IllegalArgumentException("Choose one launch mode.");
+        return switch (args[0]) {
+            case "--tui" -> LaunchMode.TUI;
+            case "--cli" -> LaunchMode.CLI;
+            case "--help", "-h" -> LaunchMode.HELP;
+            default -> throw new IllegalArgumentException("Unknown option: " + args[0]);
+        };
+    }
 
     public static void main(String[] args)  {
-        if (args.length > 0 && "--tui".equals(args[0])) {
-            runTui();
+        LaunchMode mode;
+        try {
+            mode = launchMode(args);
+        } catch (IllegalArgumentException error) {
+            System.err.println(error.getMessage());
+            System.err.println(USAGE);
+            System.exit(2);
             return;
         }
+        switch (mode) {
+            case HELP -> System.out.println(USAGE);
+            case TUI -> runTui();
+            case CLI -> runCli();
+        }
+    }
+
+    private static void runCli() {
         try (Scanner scanner = new Scanner(System.in)) {
             Class.forName("org.postgresql.Driver");
 
