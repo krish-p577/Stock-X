@@ -10,9 +10,12 @@ public class StocklistMenu {
     private final Scanner scanner;
     private final StocklistService service;
 
+    private final ReviewService reviews;
+
     public StocklistMenu(Connection conn, Scanner scanner, CurrentUser user) {
         this.scanner = scanner;
         this.service = new StocklistService(conn, user);
+        this.reviews = new ReviewService(conn, user);
     }
 
     public void run() throws SQLException {
@@ -28,6 +31,10 @@ public class StocklistMenu {
             System.out.println("8. Share a list with a friend");
             System.out.println("9. Stop sharing a list with a friend");
             System.out.println("10. Delete a stock list");
+            System.out.println("11. Write or edit my review of a list");
+            System.out.println("12. Read reviews of a list");
+            System.out.println("13. Delete my review");
+            System.out.println("14. Delete a review on my list");
             System.out.println("q. Back");
 
             if (!scanner.hasNextLine()) return;
@@ -68,6 +75,18 @@ public class StocklistMenu {
                     break;
                 case "10":
                     service.deleteStocklist(readInt("List id:"));
+                    break;
+                                case "11":
+                    reviews.writeReview(readInt("List id:"), readText("Your review (one line, max 4000 characters):"));
+                    break;
+                case "12":
+                    reviews.viewReviews(readInt("List id:"));
+                    break;
+                case "13":
+                    reviews.deleteMyReview(readInt("List id:"));
+                    break;
+                case "14":
+                    reviews.deleteReviewOnMyList(readInt("List id:"), readText("Reviewer's username:"));
                     break;
                 case "q":
                     return;

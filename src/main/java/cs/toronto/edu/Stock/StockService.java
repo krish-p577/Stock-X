@@ -37,7 +37,7 @@ public class StockService {
 
     public Double getLastClose(String symbol) throws SQLException{
         String sql = "SELECT closeAt FROM allStockDailyInfo "+
-                        "WHERE symbol = ?" + 
+                        "WHERE symbol = ? " + 
                         "AND timestamp = (SELECT MAX(timestamp) FROM allStockDailyInfo "+
                         "WHERE symbol = ?)";
         try(PreparedStatement stmt = conn.prepareStatement(sql)){
