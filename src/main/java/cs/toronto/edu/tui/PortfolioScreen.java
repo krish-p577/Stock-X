@@ -14,17 +14,18 @@ import java.math.RoundingMode;
 import java.util.List;
 
 final class PortfolioScreen {
+    enum Navigation { BACK, LOGOUT, QUIT }
     private final MultiWindowTextGUI gui;
     private final UiTasks tasks;
     private final PortfolioService service;
     private final CurrentUser user;
-    private boolean logout;
+    private Navigation navigation = Navigation.BACK;
 
     PortfolioScreen(MultiWindowTextGUI gui, UiTasks tasks, PortfolioService service, CurrentUser user) {
         this.gui = gui; this.tasks = tasks; this.service = service; this.user = user;
     }
 
-    boolean show() {
+    Navigation show() {
         BasicWindow window = TuiStyle.page("STOCK-X / " + user.username);
         Panel content = new Panel(new LinearLayout(Direction.VERTICAL));
         content.addComponent(TuiStyle.heading("stock-x / portfolios / " + user.username));
@@ -68,8 +69,9 @@ final class PortfolioScreen {
         Label status = new Label("Tab: move focus | Enter: select");
         Button view = new Button("View selected");
         Button refresh = new Button("Refresh");
-        Button signOut = new Button("Log out", () -> { logout = true; window.close(); });
-        Button quit = new Button("Quit", window::close);
+        Button signOut = new Button("Log out", () -> { navigation = Navigation.LOGOUT; window.close(); });
+        Button quit = new Button("Quit", () -> { navigation = Navigation.QUIT; window.close(); });
+        Button back = new Button("Back to menu", window::close);
         PortfolioForms forms = new PortfolioForms(gui, tasks, service);
         Button create = new Button("Create portfolio");
         Button deposit = new Button("Deposit");
@@ -77,7 +79,7 @@ final class PortfolioScreen {
         Button buy = new Button("Buy stock");
         Button sell = new Button("Sell stock");
         Button transfer = new Button("Transfer cash");
-        List<Button> controls = List.of(create, view, deposit, withdraw, buy, sell, transfer, refresh, signOut, quit);
+        List<Button> controls = List.of(create, view, deposit, withdraw, buy, sell, transfer, refresh, signOut, quit, back);
         List<PortfolioSummary> portfolios = new java.util.ArrayList<>();
         String[] outcome = {null};
         Runnable load = () -> tasks.submit(controls, status, service::getPortfolios, rows -> {
@@ -131,7 +133,7 @@ final class PortfolioScreen {
         gui.addWindow(window);
         load.run();
         gui.waitForWindowToClose(window);
-        return logout;
+        return navigation;
     }
 
     private void details(PortfolioDetails details) {

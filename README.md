@@ -3,7 +3,8 @@
 ### Lanterna migration preview
 
 The TUI supports login, registration, portfolio browsing, creating portfolios,
-deposits, withdrawals, buying/selling stocks, cash transfers, and logout.
+deposits, withdrawals, buying/selling stocks, cash transfers, latest stock quotes,
+recording daily stock data, and logout.
 The original CLI remains the default while the remaining features migrate.
 From the project directory, launch the preview with:
 
@@ -13,6 +14,11 @@ mvn compile exec:java "-Dexec.mainClass=cs.toronto.edu.Main" "-Dexec.args=--tui"
 
 The interface uses the Tokyo Night palette with bordered, top-left pages,
 `// action \\` buttons, and an 18-point font in the Swing terminal window.
+After login, choose Portfolios or Stocks from the main menu. Back returns to
+that menu; Log out ends the session and Quit closes the application.
+Stocks supports looking up the latest available quote and recording daily data
+for an existing or new symbol. Dates use YYYY-MM-DD; prices must be finite and
+positive, and volume must be a non-negative whole number.
 Use Tab/Shift+Tab to move between controls, arrow keys to select table rows, and
 Enter to activate buttons or open a portfolio. The portfolio screen provides
 an Active portfolio label and a persistent row highlight. Use Up/Down while the
@@ -31,7 +37,9 @@ queries return plain Java values; both interfaces call the same services. Databa
 work is serialized on a background worker so the UI remains responsive. Portfolio
 records and operation results live inside `PortfolioService`; the TUI collects
 input and displays results, while that service retains validation and transactions.
-Stocks, Stocklists, Friends, and Analysis are still available through the CLI.
+Stock quote records and results are nested in `StockService`, sharing the same
+queries and transaction code between the CLI and TUI.
+Stocklists, Friends, and Analysis are still available through the CLI.
 Run `mvn test` for service and headless interface regression checks.
 
 ( currently in progress ! ) 

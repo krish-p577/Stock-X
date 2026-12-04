@@ -36,7 +36,7 @@ public class StockMenu {
                     double low = readDouble("Low:");
                     double close = readDouble("Close:");
                     long volume = readLong("Volume:");
-                    service.addDailyData(symbol, day, open, high, low, close, volume);
+                    System.out.println(service.addDailyData(symbol, day, open, high, low, close, volume).message());
                     break;
                 case "q":
                     return;

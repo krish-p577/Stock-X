@@ -7,6 +7,7 @@ import com.googlecode.lanterna.terminal.swing.SwingTerminalFontConfiguration;
 import cs.toronto.edu.Auth.AuthService;
 import cs.toronto.edu.Auth.CurrentUser;
 import cs.toronto.edu.Portfolio.PortfolioService;
+import cs.toronto.edu.Stock.StockService;
 import java.io.IOException;
 import java.sql.Connection;
 import java.util.Locale;
@@ -37,7 +38,8 @@ public final class TuiApplication {
                 while (true) {
                     CurrentUser user = new LoginScreen(gui, tasks, auth).show();
                     if (user == null) return;
-                    if (!new PortfolioScreen(gui, tasks, new PortfolioService(connection, user), user).show()) {
+                    if (!new HomeScreen(gui, tasks, user, new PortfolioService(connection, user),
+                            new StockService(connection)).show()) {
                         return;
                     }
                 }
