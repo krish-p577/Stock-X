@@ -61,7 +61,7 @@ The original command line interface remains available with `--cli`:
 mvn compile exec:java "-Dexec.mainClass=cs.toronto.edu.Main" "-Dexec.args=--cli"
 ```
 
-Use `--help` for launch options. The web adapter handles requests and display;
+The web adapter handles requests and display;
 the CLI and web UI use the same authentication, portfolio, stock, stocklist,
 friend, review, and analysis services. Business rules and SQL remain in those
 services.

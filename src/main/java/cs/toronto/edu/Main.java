@@ -17,35 +17,11 @@ import cs.toronto.edu.Stocklist.StocklistMenu;
 import cs.toronto.edu.web.WebApplication;
 
 public class Main {
-    enum LaunchMode { CLI, WEB, HELP }
-
-    private static final String USAGE = "Usage: Stock-X [--web | --cli | --help] (default: --web)";
-
-    static LaunchMode launchMode(String[] args) {
-        if (args.length == 0) return LaunchMode.WEB;
-        if (args.length != 1) throw new IllegalArgumentException("Choose one launch mode.");
-        return switch (args[0]) {
-            case "--cli" -> LaunchMode.CLI;
-            case "--web" -> LaunchMode.WEB;
-            case "--help", "-h" -> LaunchMode.HELP;
-            default -> throw new IllegalArgumentException("Unknown option: " + args[0]);
-        };
-    }
-
-    public static void main(String[] args)  {
-        LaunchMode mode;
-        try {
-            mode = launchMode(args);
-        } catch (IllegalArgumentException error) {
-            System.err.println(error.getMessage());
-            System.err.println(USAGE);
-            System.exit(2);
-            return;
-        }
-        switch (mode) {
-            case HELP -> System.out.println(USAGE);
-            case CLI -> runCli();
-            case WEB -> WebApplication.main(new String[0]);
+    public static void main(String[] args) {
+        if (args.length > 0 && "--cli".equals(args[0])) {
+            runCli();
+        } else {
+            WebApplication.main(new String[0]);
         }
     }
 
