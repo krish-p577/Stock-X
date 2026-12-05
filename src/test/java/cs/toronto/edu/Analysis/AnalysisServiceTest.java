@@ -19,7 +19,7 @@ public class AnalysisServiceTest extends TestCase {
         assertEquals(Double.valueOf(12.5), result.get(0).close());
         assertNull(result.get(1).close());
         assertEquals(Map.of(1, "ABC", 2, NOW.minusWeeks(1), 3, NOW), script.bindings);
-        assertTrue(script.sql.contains("FROM stockDailyInfo"));
+        assertTrue(script.sql.contains("FROM allStockDailyInfo"));
         assertTrue(script.sql.contains("timestamp BETWEEN ? AND ? ORDER BY timestamp ASC"));
         assertEquals(2, script.closes);
         try { result.clear(); fail("History must be detached and immutable"); }
@@ -43,6 +43,7 @@ public class AnalysisServiceTest extends TestCase {
         assertEquals(15.075, result.get(0).close(), 0.00000001);
         assertEquals(15.150375, result.get(1).close(), 0.00000001);
         assertEquals(Map.of(1, "ABC", 2, NOW), script.bindings);
+        assertTrue(script.sql.contains("FROM allStockDailyInfo"));
         assertTrue(script.sql.contains("closeAt IS NOT NULL ORDER BY timestamp DESC LIMIT 30"));
         assertEquals(2, script.closes);
         try { result.clear(); fail("Simulation must be immutable"); }

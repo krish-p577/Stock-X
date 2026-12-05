@@ -27,6 +27,9 @@
         <div class="page-actions">
           <button id="refresh">Refresh</button>
           <button id="open-stocks">Stocks</button>
+          <button id="open-stocklists">Stocklists</button>
+          <button id="open-friends">Friends</button>
+          <button id="open-analysis">Analysis</button>
           <button id="logout">Log out</button>
         </div>
       </div>
@@ -80,6 +83,9 @@
         <h1 id="stock-title">Stocks</h1>
         <div class="page-actions">
           <button id="open-portfolios">Portfolios</button>
+          <button id="open-stocklists-from-stocks">Stocklists</button>
+          <button id="open-friends-from-stocks">Friends</button>
+          <button id="open-analysis-from-stocks">Analysis</button>
           <button id="logout-stocks">Log out</button>
         </div>
       </div>
@@ -117,6 +123,166 @@
             </div>
             <button type="submit">Record</button>
           </form>
+        </section>
+      </div>
+    </section>
+
+    <section id="stocklist-view" hidden aria-labelledby="stocklist-title">
+      <div class="page-heading">
+        <h1 id="stocklist-title">Stocklists</h1>
+        <div class="page-actions">
+          <button id="stocklists-to-portfolios">Portfolios</button>
+          <button id="stocklists-to-stocks">Stocks</button>
+          <button id="stocklists-to-friends">Friends</button>
+          <button id="stocklists-to-analysis">Analysis</button>
+          <button id="refresh-stocklists">Refresh</button>
+          <button id="logout-stocklists">Log out</button>
+        </div>
+      </div>
+      <div class="workspace">
+        <section class="panel list-panel" aria-labelledby="stocklist-list-title">
+          <h2 id="stocklist-list-title">Select a stocklist</h2>
+          <div id="stocklist-list" class="portfolio-list"></div>
+          <form id="stocklist-create-form" class="action-form">
+            <h3>Create stocklist</h3>
+            <label for="stocklist-create-name">Name</label>
+            <input id="stocklist-create-name" maxlength="100" required>
+            <button type="submit">Create</button>
+          </form>
+          <form id="review-remove-by-id-form" class="action-form">
+            <h3>Delete my review by list ID</h3>
+            <label for="review-remove-id">Stocklist ID</label>
+            <input id="review-remove-id" type="number" min="1" step="1" required>
+            <button type="submit">Delete my review</button>
+          </form>
+        </section>
+        <section class="panel detail-panel" aria-labelledby="stocklist-detail-title">
+          <div class="detail-heading"><h2 id="stocklist-detail-title">Choose one from the list</h2><span id="stocklist-id" class="muted"></span></div>
+          <div id="stocklist-detail" hidden>
+            <p id="stocklist-meta" class="muted"></p>
+            <h3>Holdings</h3>
+            <div class="table-wrap"><table><thead><tr><th>Symbol</th><th>Shares</th><th>Last close</th><th>Market value</th></tr></thead><tbody id="stocklist-holdings"></tbody></table></div>
+            <p id="stocklist-empty" class="muted" hidden>No stocks in this list yet.</p>
+            <p>Total value: <strong id="stocklist-total"></strong></p>
+            <section class="reviews" aria-labelledby="reviews-title">
+              <h3 id="reviews-title">Reviews</h3>
+              <div id="reviews-list"></div>
+              <form id="review-form" class="action-form">
+                <label for="review-content">Your review</label>
+                <textarea id="review-content" maxlength="4000" rows="5" required></textarea>
+                <div class="form-buttons">
+                  <button type="submit">Save review</button>
+                  <button id="review-delete-mine" type="button" hidden>Delete my review</button>
+                </div>
+              </form>
+            </section>
+            <div id="stocklist-owner-actions" hidden>
+              <form id="stocklist-add-form" class="action-form">
+                <h3>Add stock</h3>
+                <label for="stocklist-add-symbol">Symbol</label>
+                <input id="stocklist-add-symbol" maxlength="10" required>
+                <label for="stocklist-add-shares">Shares</label>
+                <input id="stocklist-add-shares" type="number" min="1" step="1" required>
+                <button type="submit">Add</button>
+              </form>
+              <form id="stocklist-remove-form" class="action-form" hidden>
+                <h3>Remove stock</h3>
+                <label for="stocklist-remove-symbol">Symbol</label>
+                <select id="stocklist-remove-symbol" required></select>
+                <button type="submit">Remove</button>
+              </form>
+              <div class="action-form">
+                <h3>Visibility</h3>
+                <button id="stocklist-visibility" type="button">Make public</button>
+              </div>
+              <form id="stocklist-share-form" class="action-form">
+                <h3>Share with a friend</h3>
+                <label for="stocklist-friend">Friend's username</label>
+                <input id="stocklist-friend" maxlength="100" required>
+                <div class="form-buttons"><button type="submit" value="share">Share</button><button type="submit" value="unshare">Stop sharing</button></div>
+              </form>
+              <div class="action-form">
+                <h3>Delete stocklist</h3>
+                <button id="stocklist-delete" type="button">Delete</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <section id="friends-view" hidden aria-labelledby="friends-title">
+      <div class="page-heading">
+        <h1 id="friends-title">Friends</h1>
+        <div class="page-actions">
+          <button id="friends-to-portfolios">Portfolios</button>
+          <button id="friends-to-stocks">Stocks</button>
+          <button id="friends-to-stocklists">Stocklists</button>
+          <button id="friends-to-analysis">Analysis</button>
+          <button id="refresh-friends">Refresh</button>
+          <button id="logout-friends">Log out</button>
+        </div>
+      </div>
+      <div class="workspace">
+        <section class="panel list-panel" aria-labelledby="send-request-title">
+          <h2 id="send-request-title">Send a request</h2>
+          <form id="friend-request-form" class="action-form standalone-form">
+            <label for="friend-username">Username</label>
+            <input id="friend-username" maxlength="100" required>
+            <label for="friend-email">Email</label>
+            <input id="friend-email" type="email" maxlength="50" required>
+            <button type="submit">Send request</button>
+          </form>
+        </section>
+        <section class="panel detail-panel" aria-labelledby="received-title">
+          <h2 id="received-title">Received requests</h2>
+          <div id="received-requests"></div>
+          <div class="friends-list-section">
+            <h2>Current friends</h2>
+            <div id="friends-list"></div>
+          </div>
+        </section>
+      </div>
+    </section>
+    <section id="analysis-view" hidden aria-labelledby="analysis-title">
+      <div class="page-heading">
+        <h1 id="analysis-title">Analysis</h1>
+        <div class="page-actions">
+          <button id="analysis-to-portfolios">Portfolios</button>
+          <button id="analysis-to-stocks">Stocks</button>
+          <button id="analysis-to-stocklists">Stocklists</button>
+          <button id="analysis-to-friends">Friends</button>
+          <button id="logout-analysis">Log out</button>
+        </div>
+      </div>
+      <div class="workspace">
+        <section class="panel list-panel" aria-labelledby="analysis-input-title">
+          <h2 id="analysis-input-title">Choose a stock</h2>
+          <form id="analysis-form" class="action-form standalone-form">
+            <label for="analysis-symbol">Symbol</label>
+            <input id="analysis-symbol" maxlength="10" required>
+            <label for="analysis-interval">Interval</label>
+            <select id="analysis-interval">
+              <option value="week">Week</option>
+              <option value="month">Month</option>
+              <option value="quarter">Quarter</option>
+              <option value="year">Year</option>
+              <option value="five-years">Five years</option>
+              <option value="ten-years">Ten years</option>
+            </select>
+            <div class="form-buttons">
+              <button type="submit" value="history">Historical prices</button>
+              <button type="submit" value="simulation">Simulate prices</button>
+            </div>
+          </form>
+        </section>
+        <section class="panel detail-panel" aria-labelledby="analysis-results-title">
+          <h2 id="analysis-results-title">Results</h2>
+          <p id="analysis-context" class="muted">Choose a symbol and interval.</p>
+          <p id="analysis-range" class="muted"></p>
+          <p id="analysis-note" class="muted" hidden>Simulation uses recent closing prices and random daily changes. It is not a forecast.</p>
+          <div class="table-wrap"><table><thead><tr><th>Date / timestamp</th><th>Closing price</th></tr></thead><tbody id="analysis-rows"></tbody></table></div>
+          <p id="analysis-empty" class="muted" hidden>No closing prices found for this interval.</p>
         </section>
       </div>
     </section>

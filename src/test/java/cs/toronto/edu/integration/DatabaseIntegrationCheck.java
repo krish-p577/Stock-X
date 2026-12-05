@@ -77,6 +77,10 @@ public final class DatabaseIntegrationCheck {
         AnalysisService analysis = new AnalysisService(conn);
         check(analysis.getHistoricalPrices("STXTST", now.minusWeeks(1), now).size() == 1, "Historical query");
         check(analysis.simulatePrices("STXTST", now, now.toLocalDate().plusWeeks(1)).size() == 7, "Simulation seed");
+        check(analysis.getHistoricalPrices("STXNEW", now.minusWeeks(1), now).size() == 1,
+                "Newly recorded data appears in analysis history");
+        check(analysis.simulatePrices("STXNEW", now, now.toLocalDate().plusWeeks(1)).size() == 7,
+                "Newly recorded data seeds analysis simulation");
         System.out.println("PASS: stock and analysis SQL");
 
         PortfolioService portfolios = new PortfolioService(conn, alice);

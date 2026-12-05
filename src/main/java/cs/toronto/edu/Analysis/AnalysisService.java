@@ -30,7 +30,7 @@ public class AnalysisService {
     public List<ClosingPrice> getHistoricalPrices(String symbol, LocalDateTime from, LocalDateTime to)
             throws SQLException {
         if (from.isAfter(to)) throw new IllegalArgumentException("Start must not be after end.");
-        String sql = "SELECT timestamp, closeAt FROM stockDailyInfo "
+        String sql = "SELECT timestamp, closeAt FROM allStockDailyInfo "
                 + "WHERE symbol = ? AND timestamp BETWEEN ? AND ? ORDER BY timestamp ASC";
         List<ClosingPrice> prices = new ArrayList<>();
         try (PreparedStatement stmt = conn.prepareStatement(sql)) {
@@ -53,7 +53,7 @@ public class AnalysisService {
             throws SQLException {
         LocalDate today = now.toLocalDate();
         if (!endDate.isAfter(today)) throw new IllegalArgumentException("Choose an end date in the future.");
-        String sql = "SELECT closeAt FROM stockDailyInfo "
+        String sql = "SELECT closeAt FROM allStockDailyInfo "
                 + "WHERE symbol = ? AND timestamp <= ? AND closeAt IS NOT NULL "
                 + "ORDER BY timestamp DESC LIMIT 30";
         double totalClose = 0;

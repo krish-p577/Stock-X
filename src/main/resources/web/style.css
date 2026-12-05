@@ -8,7 +8,7 @@
 
 * { box-sizing: border-box; }
 body { margin: 0; min-height: 100vh; }
-button, input, select { font: inherit; }
+button, input, select, textarea { font: inherit; }
 
 button {
   padding: .65rem .9rem;
@@ -19,12 +19,12 @@ button {
   cursor: pointer;
 }
 button:disabled { opacity: .5; cursor: wait; }
-button:focus-visible, input:focus-visible {
+button:focus-visible, input:focus-visible, textarea:focus-visible {
   outline: 2px solid #7aa2f7;
   outline-offset: 2px;
 }
 
-input, select {
+input, select, textarea {
   width: 100%;
   padding: .7rem;
   border: 1px solid #414868;
@@ -32,7 +32,7 @@ input, select {
   background: transparent;
   color: #c0caf5;
 }
-input:focus, select:focus { border-color: #7aa2f7; }
+input:focus, select:focus, textarea:focus { border-color: #7aa2f7; }
 select:focus-visible { outline: 2px solid #7aa2f7; outline-offset: 2px; }
 
 h1 { font-size: clamp(1.7rem, 3vw, 2.2rem); margin: 0 0 .5rem; }
@@ -68,6 +68,8 @@ p { line-height: 1.5; }
 }
 .portfolio-item.active { border-color: #7aa2f7; color: #7aa2f7; }
 .portfolio-item .amount { font-family: Consolas, monospace; font-size: .9rem; }
+.stocklist-item { display: block; }
+.stocklist-item small { display: block; margin-top: .3rem; color: #9aa5ce; }
 
 .detail-heading { display: flex; justify-content: space-between; align-items: center; gap: .5rem; border-bottom: 1px solid #414868; margin-bottom: 1.3rem; }
 .detail-heading h2 { margin: 0 0 1rem; }
@@ -87,6 +89,7 @@ td { font-family: Consolas, monospace; font-size: .9rem; }
 .action-form h3 { margin: 0 0 .2rem; }
 .action-form label { font-size: .85rem; color: #9aa5ce; }
 .action-form input, .action-form select { max-width: 360px; }
+.action-form textarea { width: 100%; max-width: 580px; resize: vertical; }
 .action-form button { justify-self: start; }
 .form-buttons { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .2rem; }
 .quote-details { margin: 1.5rem 0 0; }
@@ -95,6 +98,15 @@ td { font-family: Consolas, monospace; font-size: .9rem; }
 .quote-details dd { margin: 0; text-align: right; font-family: Consolas, monospace; }
 .daily-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; max-width: 520px; }
 .daily-fields label { display: block; margin-bottom: .4rem; }
+.reviews { margin-top: 1.8rem; padding-top: 1.4rem; border-top: 1px solid #414868; }
+.review-item { padding: .8rem 0; border-bottom: 1px solid #414868; }
+.review-meta { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .5rem; color: #9aa5ce; font-size: .85rem; }
+.review-item p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.friend-entry { padding: .8rem 0; border-bottom: 1px solid #414868; }
+.friend-entry strong, .friend-entry span { display: block; }
+.friend-entry span { margin-top: .3rem; color: #9aa5ce; font-size: .88rem; overflow-wrap: anywhere; }
+.request-actions { display: flex; gap: .6rem; margin-top: .8rem; }
+.friends-list-section { margin-top: 1.8rem; padding-top: 1.4rem; border-top: 1px solid #414868; }
 .message { min-height: 1.5rem; margin: 1rem 0; color: #7dcfff; white-space: pre-line; }
 .message.error { color: #f7768e; }
 [hidden] { display: none !important; }

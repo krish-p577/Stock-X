@@ -4,6 +4,10 @@ import cs.toronto.edu.Auth.AuthService;
 import cs.toronto.edu.Auth.CurrentUser;
 import cs.toronto.edu.Portfolio.PortfolioService;
 import cs.toronto.edu.Stock.StockService;
+import cs.toronto.edu.Stocklist.StocklistService;
+import cs.toronto.edu.Stocklist.ReviewService;
+import cs.toronto.edu.Friends.FriendsService;
+import cs.toronto.edu.Analysis.AnalysisService;
 import io.javalin.Javalin;
 import io.javalin.http.Context;
 import io.javalin.http.staticfiles.Location;
@@ -13,6 +17,8 @@ import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.Period;
 import java.time.format.DateTimeParseException;
 import java.util.Map;
 
@@ -30,6 +36,18 @@ public final class WebApplication {
     private record TradeInput(String symbol, Integer shares) { }
     private record DailyInput(String symbol, String date, Double open, Double high,
                               Double low, Double close, Long volume) { }
+    private record VisibilityInput(Boolean publicList) { }
+    private record FriendInput(String username) { }
+    private record ReviewInput(String content) { }
+    private record ReviewTarget(Integer userId, String email) { }
+    private record ReviewView(int userId, String email, String username, String content,
+                              String createdAt, String modifiedAt, boolean mine) { }
+    private record FriendRequestInput(String username, String email) { }
+    private record FriendResponseInput(Integer requesterId, String requesterEmail, Boolean accept) { }
+    private record FriendRequestView(int requesterId, String requesterEmail, String username, String sentAt) { }
+    private record AnalysisInput(String symbol, String interval) { }
+    private record HistoricalPriceView(String timestamp, Double close) { }
+    private record SimulatedPriceView(String date, double close) { }
 
     private WebApplication() { }
 
@@ -210,11 +228,262 @@ public final class WebApplication {
                 }
             });
 
+            config.routes.get("/api/stocklists", ctx -> {
+                CurrentUser user = requireUser(ctx);
+                try (Connection conn = connections.open()) {
+                    ctx.json(new StocklistService(conn, user).getAccessibleStocklists());
+                }
+            });
+
+            config.routes.post("/api/stocklists", ctx -> {
+                CurrentUser user = requireUser(ctx);
+                NameInput input = ctx.bodyAsClass(NameInput.class);
+                String name = input == null || input.name() == null ? "" : input.name().trim();
+                if (name.isEmpty() || name.length() > 100) {
+                    badRequest(ctx, "Enter a stocklist name of up to 100 characters.");
+                    return;
+                }
+                try (Connection conn = connections.open()) {
+                    int id = new StocklistService(conn, user).createStocklist(name);
+                    ctx.status(201).json(Map.of("id", id, "message", "Created stocklist " + id + "."));
+                }
+            });
+
+            config.routes.get("/api/stocklists/{id}", ctx -> {
+                CurrentUser user = requireUser(ctx);
+                int id = stocklistId(ctx);
+                try (Connection conn = connections.open()) {
+                    var details = new StocklistService(conn, user).getStocklist(id);
+                    if (details.isEmpty()) ctx.status(404).json(Map.of("message", "Stocklist not found."));
+                    else ctx.json(details.get());
+                }
+            });
+
+            config.routes.delete("/api/stocklists/{id}", ctx -> {
+                CurrentUser user = requireUser(ctx);
+                int id = stocklistId(ctx);
+                try (Connection conn = connections.open()) {
+                    stocklistResult(ctx, new StocklistService(conn, user).deleteStocklist(id));
+                }
+            });
+
+            config.routes.post("/api/stocklists/{id}/stocks", ctx -> {
+                CurrentUser user = requireUser(ctx);
+                int id = stocklistId(ctx);
+                TradeInput input = ctx.bodyAsClass(TradeInput.class);
+                String symbol = symbol(input);
+                int shares = shares(input);
+                try (Connection conn = connections.open()) {
+                    stocklistResult(ctx, new StocklistService(conn, user).addStock(id, symbol, shares));
+                }
+            });
+
+            config.routes.delete("/api/stocklists/{id}/stocks/{symbol}", ctx -> {
+                CurrentUser user = requireUser(ctx);
+                int id = stocklistId(ctx);
+                String symbol = symbol(ctx.pathParam("symbol"));
+                try (Connection conn = connections.open()) {
+                    stocklistResult(ctx, new StocklistService(conn, user).removeStock(id, symbol));
+                }
+            });
+
+            config.routes.put("/api/stocklists/{id}/visibility", ctx -> {
+                CurrentUser user = requireUser(ctx);
+                int id = stocklistId(ctx);
+                VisibilityInput input = ctx.bodyAsClass(VisibilityInput.class);
+                if (input == null || input.publicList() == null) {
+                    badRequest(ctx, "Choose public or private visibility.");
+                    return;
+                }
+                try (Connection conn = connections.open()) {
+                    stocklistResult(ctx, new StocklistService(conn, user).setPublic(id, input.publicList()));
+                }
+            });
+
+            config.routes.post("/api/stocklists/{id}/share", ctx -> {
+                CurrentUser user = requireUser(ctx);
+                int id = stocklistId(ctx);
+                FriendInput input = ctx.bodyAsClass(FriendInput.class);
+                String username = friendName(input);
+                try (Connection conn = connections.open()) {
+                    stocklistResult(ctx, new StocklistService(conn, user).shareWithFriend(id, username));
+                }
+            });
+
+            config.routes.delete("/api/stocklists/{id}/share", ctx -> {
+                CurrentUser user = requireUser(ctx);
+                int id = stocklistId(ctx);
+                FriendInput input = ctx.bodyAsClass(FriendInput.class);
+                String username = friendName(input);
+                try (Connection conn = connections.open()) {
+                    stocklistResult(ctx, new StocklistService(conn, user).unshare(id, username));
+                }
+            });
+
+            config.routes.get("/api/stocklists/{id}/reviews", ctx -> {
+                CurrentUser user = requireUser(ctx);
+                int id = stocklistId(ctx);
+                try (Connection conn = connections.open()) {
+                    StocklistService lists = new StocklistService(conn, user);
+                    if (!lists.canAccess(id)) {
+                        ctx.status(404).json(Map.of("message", "Stocklist not found."));
+                        return;
+                    }
+                    boolean owner = lists.isOwner(id);
+                    var reviews = new ReviewService(conn, user).getReviews(id).stream()
+                            .map(review -> new ReviewView(owner ? review.userId() : 0,
+                                    owner ? review.email() : null, review.username(),
+                                    review.content(), review.createdAt().toLocalDateTime().toString(),
+                                    review.modifiedAt().toLocalDateTime().toString(),
+                                    review.userId() == user.userId && review.email().equals(user.email)))
+                            .toList();
+                    ctx.json(reviews);
+                }
+            });
+
+            config.routes.put("/api/stocklists/{id}/reviews/mine", ctx -> {
+                CurrentUser user = requireUser(ctx);
+                int id = stocklistId(ctx);
+                ReviewInput input = ctx.bodyAsClass(ReviewInput.class);
+                if (input == null || input.content() == null) {
+                    badRequest(ctx, "Enter a review.");
+                    return;
+                }
+                try (Connection conn = connections.open()) {
+                    reviewResult(ctx, new ReviewService(conn, user).writeReview(id, input.content()));
+                }
+            });
+
+            config.routes.delete("/api/stocklists/{id}/reviews/mine", ctx -> {
+                CurrentUser user = requireUser(ctx);
+                int id = stocklistId(ctx);
+                try (Connection conn = connections.open()) {
+                    reviewResult(ctx, new ReviewService(conn, user).deleteMyReview(id));
+                }
+            });
+
+            config.routes.delete("/api/stocklists/{id}/reviews", ctx -> {
+                CurrentUser user = requireUser(ctx);
+                int id = stocklistId(ctx);
+                ReviewTarget input = ctx.bodyAsClass(ReviewTarget.class);
+                if (input == null || input.userId() == null || input.userId() <= 0
+                        || input.email() == null || input.email().isBlank()) {
+                    badRequest(ctx, "Choose a review to remove.");
+                    return;
+                }
+                try (Connection conn = connections.open()) {
+                    reviewResult(ctx, new ReviewService(conn, user)
+                            .deleteReviewOnMyList(id, input.userId(), input.email()));
+                }
+            });
+
+            config.routes.get("/api/friends", ctx -> {
+                CurrentUser user = requireUser(ctx);
+                try (Connection conn = connections.open()) {
+                    ctx.json(new FriendsService(conn, user).getFriends());
+                }
+            });
+
+            config.routes.get("/api/friends/requests", ctx -> {
+                CurrentUser user = requireUser(ctx);
+                try (Connection conn = connections.open()) {
+                    var requests = new FriendsService(conn, user).getReceivedRequests().stream()
+                            .map(request -> new FriendRequestView(request.requesterId(), request.requesterEmail(),
+                                    request.username(), request.sentAt() == null ? null
+                                            : request.sentAt().toLocalDateTime().toString()))
+                            .toList();
+                    ctx.json(requests);
+                }
+            });
+
+            config.routes.post("/api/friends/requests", ctx -> {
+                CurrentUser user = requireUser(ctx);
+                FriendRequestInput input = ctx.bodyAsClass(FriendRequestInput.class);
+                String username = input == null || input.username() == null ? "" : input.username().trim();
+                String email = input == null || input.email() == null ? "" : input.email().trim();
+                if (username.isEmpty() || email.isEmpty()) {
+                    badRequest(ctx, "Enter a username and email.");
+                    return;
+                }
+                try (Connection conn = connections.open()) {
+                    friendResult(ctx, new FriendsService(conn, user).sendRequest(username, email));
+                }
+            });
+
+            config.routes.post("/api/friends/requests/respond", ctx -> {
+                CurrentUser user = requireUser(ctx);
+                FriendResponseInput input = ctx.bodyAsClass(FriendResponseInput.class);
+                if (input == null || input.requesterId() == null || input.requesterId() <= 0
+                        || input.requesterEmail() == null || input.requesterEmail().isBlank()
+                        || input.accept() == null) {
+                    badRequest(ctx, "Choose a request to answer.");
+                    return;
+                }
+                try (Connection conn = connections.open()) {
+                    friendResult(ctx, new FriendsService(conn, user).respondToRequest(
+                            input.requesterId(), input.requesterEmail(), input.accept()));
+                }
+            });
+
+            config.routes.post("/api/analysis/history", ctx -> {
+                requireUser(ctx);
+                AnalysisInput input = ctx.bodyAsClass(AnalysisInput.class);
+                String symbol = analysisSymbol(input);
+                Period period = analysisPeriod(input);
+                LocalDateTime to = LocalDateTime.now();
+                LocalDateTime from = to.minus(period);
+                try (Connection conn = connections.open()) {
+                    var prices = new AnalysisService(conn).getHistoricalPrices(symbol, from, to).stream()
+                            .map(row -> new HistoricalPriceView(row.timestamp().toString(), row.close()))
+                            .toList();
+                    ctx.json(Map.of("symbol", symbol, "from", from.toString(), "to", to.toString(),
+                            "prices", prices));
+                }
+            });
+
+            config.routes.post("/api/analysis/simulation", ctx -> {
+                requireUser(ctx);
+                AnalysisInput input = ctx.bodyAsClass(AnalysisInput.class);
+                String symbol = analysisSymbol(input);
+                Period period = analysisPeriod(input);
+                LocalDateTime now = LocalDateTime.now();
+                LocalDate end = now.toLocalDate().plus(period);
+                try (Connection conn = connections.open()) {
+                    var prices = new AnalysisService(conn).simulatePrices(symbol, now, end).stream()
+                            .map(row -> new SimulatedPriceView(row.date().toString(), row.close()))
+                            .toList();
+                    ctx.json(Map.of("symbol", symbol, "from", now.toLocalDate().plusDays(1).toString(),
+                            "to", end.toString(), "prices", prices));
+                }
+            });
+
             config.routes.exception(SQLException.class, (error, ctx) -> {
                 error.printStackTrace();
                 ctx.status(500).json(Map.of("message", "Database operation failed."));
             });
         });
+    }
+
+    private static String analysisSymbol(AnalysisInput input) {
+        String symbol = input == null || input.symbol() == null ? "" : input.symbol().trim().toUpperCase(java.util.Locale.ROOT);
+        if (symbol.isEmpty() || symbol.length() > 10) {
+            throw new io.javalin.http.BadRequestResponse("Enter a stock symbol up to 10 characters.");
+        }
+        return symbol;
+    }
+
+    private static Period analysisPeriod(AnalysisInput input) {
+        String interval = input == null ? null : input.interval();
+        if (interval == null) throw new io.javalin.http.BadRequestResponse("Choose an interval.");
+        return switch (interval) {
+            case "week" -> Period.ofWeeks(1);
+            case "month" -> Period.ofMonths(1);
+            case "quarter" -> Period.ofMonths(3);
+            case "year" -> Period.ofYears(1);
+            case "five-years" -> Period.ofYears(5);
+            case "ten-years" -> Period.ofYears(10);
+            default -> throw new io.javalin.http.BadRequestResponse("Choose a valid interval.");
+        };
     }
 
     private static CurrentUser requireUser(Context ctx) {
@@ -229,6 +498,14 @@ public final class WebApplication {
             if (id > 0) return id;
         } catch (NumberFormatException ignored) { }
         throw new io.javalin.http.BadRequestResponse("Invalid portfolio ID.");
+    }
+
+    private static int stocklistId(Context ctx) {
+        try {
+            int id = Integer.parseInt(ctx.pathParam("id"));
+            if (id > 0) return id;
+        } catch (NumberFormatException ignored) { }
+        throw new io.javalin.http.BadRequestResponse("Invalid stocklist ID.");
     }
 
     private static void badRequest(Context ctx, String message) {
@@ -264,8 +541,30 @@ public final class WebApplication {
         throw new io.javalin.http.BadRequestResponse("Enter a positive whole number of shares.");
     }
 
+    private static String friendName(FriendInput input) {
+        String username = input == null || input.username() == null ? "" : input.username().trim();
+        if (!username.isEmpty() && username.length() <= 100) return username;
+        throw new io.javalin.http.BadRequestResponse("Enter a friend's username.");
+    }
+
     private static void portfolioResult(Context ctx, PortfolioService.OperationResult result) {
         int status = result.success() ? 200 : "Portfolio not found.".equals(result.message()) ? 404 : 400;
         ctx.status(status).json(result);
+    }
+
+    private static void stocklistResult(Context ctx, StocklistService.OperationResult result) {
+        int status = result.success() ? 200 : result.message().startsWith("You can") ? 403 : 400;
+        ctx.status(status).json(result);
+    }
+
+    private static void reviewResult(Context ctx, ReviewService.OperationResult result) {
+        int status = result.success() ? 200
+                : result.message().equals("Stock list not found.") || result.message().equals("The selected review no longer exists.") ? 404
+                : result.message().startsWith("You can only remove reviews") ? 403 : 400;
+        ctx.status(status).json(result);
+    }
+
+    private static void friendResult(Context ctx, FriendsService.OperationResult result) {
+        ctx.status(result.success() ? 200 : 400).json(result);
     }
 }

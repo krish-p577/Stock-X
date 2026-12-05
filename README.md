@@ -5,10 +5,19 @@
 The web UI reuses the existing authentication, portfolio, and stock services. It
 supports sign in, sign out, portfolio creation and browsing, cash deposits,
 withdrawals and transfers, buying or selling shares, looking up the latest stock
-quote, and recording daily stock data. It runs as a local web app on the same
-Java process as the API, so there is no separate frontend build. Stocklists,
-reviews, friends, and analysis remain available through the TUI and CLI while
-the web migration continues.
+quote, recording daily stock data, and browsing owned, shared, and public
+stocklists. For lists you own, you can create or delete a list, add or remove
+stocks, change visibility, and share or stop sharing with a friend by username.
+On an accessible list, you can read visible reviews and write, edit, or delete
+your own. List owners can remove another review. Private shared viewers see only
+their own reviews; public viewers and owners see all. The stocklist page also
+lets you delete your own review by list ID after access has been revoked.
+The Friends page lets you send a request using a username and email, accept or
+decline received requests, and see current friends. Analysis shows historical
+closing prices and simulated prices for the six existing intervals in a plain
+table. Simulation uses the existing random model and is labeled accordingly.
+The web UI runs on the same Java process as the API, so there is no separate
+frontend build.
 
 With Java 24, PostgreSQL running, and the schema loaded, start it from the project
 directory:
@@ -84,8 +93,9 @@ cannot accidentally target another user at the same table position.
 Analysis shows historical closing prices or simulated future prices in a bordered,
 scrollable table. Enter a symbol and choose a week, month, quarter, year, five years,
 or ten years. Historical intervals end at the time of the request; older datasets
-may have no prices in recent intervals. Both queries retain the existing
-`stockDailyInfo` data source. Simulation preserves the original last-30-close
+may have no prices in recent intervals. Both queries use the existing
+`allStockDailyInfo` view, combining historical and newly recorded prices.
+Simulation preserves the original last-30-close
 average, random daily changes and growth formula, including calendar weekends.
 It is labeled as a random simulation. Charts are deferred; analysis currently
 uses tables.
@@ -134,8 +144,8 @@ It defaults to the local application database. Override `STOCKX_TEST_DB_URL`,
 The regular `mvn test` suite does not require PostgreSQL.
 
 Existing data-source behavior is preserved: Stocks and stocklist values use
-`allStockDailyInfo`, including newly entered data; portfolio trading/values and
-Analysis use historical `stockDailyInfo`. Analysis simulation is the existing
+`allStockDailyInfo`, including newly entered data; Analysis also uses this view.
+Portfolio trading/values use historical `stockDailyInfo`. Analysis simulation is the existing
 random model, and graphs remain deferred. Schema changes for existing databases
 must be applied through the scripts in `schema/migrations`, not by rerunning
 `schema.sql` over existing tables.
