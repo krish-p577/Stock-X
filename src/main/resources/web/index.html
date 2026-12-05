@@ -66,6 +66,14 @@
             <h3>Holdings</h3>
             <div class="table-wrap"><table><thead><tr><th>Symbol</th><th>Shares</th><th>Last close</th><th>Market value</th></tr></thead><tbody id="holdings"></tbody></table></div>
             <p id="empty-holdings" class="muted" hidden>No stocks in this portfolio yet.</p>
+            <button id="show-portfolio-statistics" type="button" hidden>Show statistics</button>
+            <section id="portfolio-statistics" class="portfolio-statistics" hidden aria-label="Portfolio statistics">
+              <h3>Portfolio statistics</h3>
+              <p id="statistics-summary" class="muted"></p>
+              <div class="table-wrap"><table><thead><tr><th>Stock</th><th>Price CV</th><th>Beta vs portfolio</th></tr></thead><tbody id="stock-statistics"></tbody></table></div>
+              <h3>Covariance of daily returns (%²)</h3>
+              <div class="table-wrap"><table><thead id="covariance-head"></thead><tbody id="covariance-body"></tbody></table></div>
+            </section>
             <form id="cash-form" class="action-form">
               <h3>Cash</h3>
               <label for="cash-amount">Amount ($)</label>

@@ -103,6 +103,8 @@ td { font-family: Consolas, monospace; font-size: .9rem; }
 .review-meta { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .5rem; color: #9aa5ce; font-size: .85rem; }
 .review-item p { white-space: pre-wrap; overflow-wrap: anywhere; }
 .friend-entry { padding: .8rem 0; border-bottom: 1px solid #414868; }
+.portfolio-statistics { margin-top: 1.4rem; }
+.portfolio-statistics h3 { margin: 1.5rem 0 .7rem; }
 .friend-entry strong, .friend-entry span { display: block; }
 .friend-entry span { margin-top: .3rem; color: #9aa5ce; font-size: .88rem; overflow-wrap: anywhere; }
 .request-actions { display: flex; gap: .6rem; margin-top: .8rem; }

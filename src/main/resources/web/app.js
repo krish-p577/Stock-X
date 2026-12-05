@@ -75,6 +75,8 @@ function clearDetails() {
   activeId = null;
   $('detail-title').textContent = 'Choose one from the list';
   $('portfolio-id').textContent = '';
+  $('portfolio-statistics').hidden = true;
+  $('show-portfolio-statistics').hidden = true;
   $('portfolio-detail').hidden = true;
 }
 async function loadDetails(id) {
@@ -110,8 +112,69 @@ async function loadDetails(id) {
     rows.append(row);
   }
   $('empty-holdings').hidden = details.holdings.length > 0;
+  $('portfolio-statistics').hidden = true;
+  $('show-portfolio-statistics').hidden = details.holdings.length === 0;
+  $('show-portfolio-statistics').textContent = 'Show statistics';
   $('portfolio-detail').hidden = false;
 }
+function renderStatisticsMatrix(name, symbols, values, format) {
+  const head = $(`${name}-head`);
+  const body = $(`${name}-body`);
+  head.replaceChildren();
+  body.replaceChildren();
+  const headings = document.createElement('tr');
+  for (const label of ['Stock', ...symbols]) {
+    const cell = document.createElement('th');
+    cell.textContent = label;
+    headings.append(cell);
+  }
+  head.append(headings);
+  symbols.forEach((symbol, index) => {
+    const row = document.createElement('tr');
+    const label = document.createElement('th');
+    label.scope = 'row';
+    label.textContent = symbol;
+    row.append(label);
+    for (const value of values[index]) {
+      const cell = document.createElement('td');
+      cell.textContent = value == null ? 'n/a' : format(value);
+      row.append(cell);
+    }
+    body.append(row);
+  });
+}
+$('show-portfolio-statistics').addEventListener('click', async event => {
+  const id = activeId;
+  const button = event.currentTarget;
+  if (id == null) return;
+  button.disabled = true;
+  message();
+  try {
+    const statistics = await api(`/api/portfolios/${id}/statistics`);
+    if (activeId !== id) return;
+    const enough = statistics.pricesUsed >= 11;
+    $('statistics-summary').textContent = enough
+      ? `${statistics.pricesUsed} shared closing dates (${statistics.from} to ${statistics.to}). Beta compares each stock with the equal-weight portfolio basket.`
+      : 'Not enough shared price data. At least 11 common closing dates are needed.';
+    const rows = $('stock-statistics');
+    rows.replaceChildren();
+    for (const stock of statistics.stocks) {
+      const row = document.createElement('tr');
+      for (const value of [stock.symbol, stock.priceCv == null ? 'n/a' : `${(stock.priceCv * 100).toFixed(2)}%`,
+        stock.beta == null ? 'n/a' : stock.beta.toFixed(2)]) {
+        const cell = document.createElement('td');
+        cell.textContent = value;
+        row.append(cell);
+      }
+      rows.append(row);
+    }
+    renderStatisticsMatrix('covariance', statistics.symbols, statistics.covariance,
+      value => (value * 10000).toFixed(4));
+    $('portfolio-statistics').hidden = false;
+    button.textContent = 'Refresh statistics';
+  } catch (error) { handleError(error); }
+  finally { button.disabled = false; }
+});
 function handleError(error) {
   if (error.status === 401) showSignedOut();
   message(error.message, true);

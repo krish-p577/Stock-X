@@ -4,9 +4,15 @@ import java.math.BigDecimal;
 import java.sql.*;
 import cs.toronto.edu.Auth.CurrentUser;
 import java.math.RoundingMode;
+import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.TreeSet;
 public class PortfolioService {
     public record PortfolioSummary(int id, String name, BigDecimal cash) { }
 
@@ -18,6 +24,10 @@ public class PortfolioService {
     }
 
     public record OperationResult(boolean success, String message) { }
+
+    public record StockStatistics(String symbol, Double priceCv, Double beta) { }
+    public record PortfolioStatistics(List<String> symbols, int pricesUsed, String from, String to,
+                                      List<StockStatistics> stocks, List<List<Double>> covariance) { }
 
     private final Connection conn;
     private final CurrentUser user;
@@ -301,6 +311,104 @@ public class PortfolioService {
             }
         }
         return Optional.of(new PortfolioDetails(portfolio, holdings, stockTotal));
+    }
+
+    public Optional<PortfolioStatistics> getPortfolioStatistics(int portfolioId) throws SQLException {
+        Optional<PortfolioDetails> details = getPortfolio(portfolioId);
+        if (details.isEmpty()) return Optional.empty();
+        List<String> symbols = details.get().holdings().stream().map(PortfolioHolding::symbol).toList();
+        if (symbols.isEmpty()) {
+            return Optional.of(new PortfolioStatistics(symbols, 0, null, null, List.of(), List.of()));
+        }
+
+        Map<String, Map<LocalDate, Double>> closes = new HashMap<>();
+        for (String symbol : symbols) closes.put(symbol, new HashMap<>());
+        String sql = "SELECT h.symbol, p.timestamp, p.closeAt FROM portfolioHasStock h " +
+                "LEFT JOIN LATERAL (SELECT timestamp, closeAt FROM allStockDailyInfo " +
+                "WHERE symbol = h.symbol AND closeAt > 0 ORDER BY timestamp DESC LIMIT 252) p ON TRUE " +
+                "WHERE h.portfolioId = ? ORDER BY h.symbol, p.timestamp DESC";
+        try (PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setInt(1, portfolioId);
+            try (ResultSet rows = stmt.executeQuery()) {
+                while (rows.next()) {
+                    Timestamp timestamp = rows.getTimestamp("timestamp");
+                    if (timestamp == null) continue;
+                    double close = rows.getDouble("closeAt");
+                    if (Double.isFinite(close) && close > 0) {
+                        Map<LocalDate, Double> stockCloses = closes.get(rows.getString("symbol"));
+                        if (stockCloses != null) {
+                            stockCloses.putIfAbsent(timestamp.toLocalDateTime().toLocalDate(), close);
+                        }
+                    }
+                }
+            }
+        }
+
+        TreeSet<LocalDate> shared = new TreeSet<>(closes.get(symbols.get(0)).keySet());
+        for (String symbol : symbols) shared.retainAll(closes.get(symbol).keySet());
+        List<LocalDate> dates = shared.stream().sorted(Comparator.reverseOrder()).limit(60).sorted().toList();
+        int priceCount = dates.size();
+        int returnCount = Math.max(0, priceCount - 1);
+        int stockCount = symbols.size();
+        double[][] prices = new double[stockCount][priceCount];
+        double[][] returns = new double[stockCount][returnCount];
+        for (int stock = 0; stock < stockCount; stock++) {
+            Map<LocalDate, Double> stockCloses = closes.get(symbols.get(stock));
+            for (int day = 0; day < priceCount; day++) prices[stock][day] = stockCloses.get(dates.get(day));
+            for (int day = 0; day < returnCount; day++) {
+                returns[stock][day] = prices[stock][day + 1] / prices[stock][day] - 1;
+            }
+        }
+
+        double[] basket = new double[returnCount];
+        if (returnCount >= 10) {
+            for (int day = 0; day < returnCount; day++) {
+                for (int stock = 0; stock < stockCount; stock++) basket[day] += returns[stock][day] / stockCount;
+            }
+        }
+        double basketVariance = returnCount >= 10 ? covariance(basket, basket) : 0;
+        List<StockStatistics> stockStatistics = new ArrayList<>();
+        List<List<Double>> covarianceMatrix = new ArrayList<>();
+        for (int stock = 0; stock < stockCount; stock++) {
+            Double cv = null;
+            Double beta = null;
+            if (returnCount >= 10) {
+                double average = mean(prices[stock]);
+                if (average > 0) cv = finite(Math.sqrt(covariance(prices[stock], prices[stock])) / average);
+                if (basketVariance > 0) beta = finite(covariance(returns[stock], basket) / basketVariance);
+            }
+            stockStatistics.add(new StockStatistics(symbols.get(stock), cv, beta));
+            List<Double> covRow = new ArrayList<>();
+            for (int other = 0; other < stockCount; other++) {
+                Double cov = returnCount >= 10 ? finite(covariance(returns[stock], returns[other])) : null;
+                covRow.add(cov);
+            }
+            covarianceMatrix.add(Collections.unmodifiableList(covRow));
+        }
+        return Optional.of(new PortfolioStatistics(symbols, priceCount,
+                dates.isEmpty() ? null : dates.get(0).toString(),
+                dates.isEmpty() ? null : dates.get(priceCount - 1).toString(),
+                List.copyOf(stockStatistics), List.copyOf(covarianceMatrix)));
+    }
+
+    private static double mean(double[] values) {
+        double sum = 0;
+        for (double value : values) sum += value;
+        return sum / values.length;
+    }
+
+    private static double covariance(double[] left, double[] right) {
+        double leftMean = mean(left);
+        double rightMean = mean(right);
+        double sum = 0;
+        for (int index = 0; index < left.length; index++) {
+            sum += (left[index] - leftMean) * (right[index] - rightMean);
+        }
+        return sum / (left.length - 1);
+    }
+
+    private static Double finite(double value) {
+        return Double.isFinite(value) ? value : null;
     }
 
     public void viewPortfolio(int portfolioId) throws SQLException {

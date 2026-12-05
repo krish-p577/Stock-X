@@ -18,6 +18,10 @@ closing prices and simulated prices for the six existing intervals in a plain
 table. Simulation uses the existing random model and is labeled accordingly.
 The web UI runs on the same Java process as the API, so there is no separate
 frontend build.
+In a portfolio, Show statistics calculates price CV, beta relative to the
+equal-weight portfolio basket, and covariance of daily returns from
+up to 60 shared closing dates. Fewer than 11 common dates show unavailable
+values. Statistics are read-only and use `allStockDailyInfo`.
 
 With Java 24, PostgreSQL running, and the schema loaded, start it from the project
 directory:

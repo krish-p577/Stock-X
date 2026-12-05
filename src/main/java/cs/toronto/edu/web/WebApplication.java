@@ -155,6 +155,19 @@ public final class WebApplication {
                 }
             });
 
+            config.routes.get("/api/portfolios/{id}/statistics", ctx -> {
+                CurrentUser user = requireUser(ctx);
+                int id = portfolioId(ctx);
+                try (Connection conn = connections.open()) {
+                    var statistics = new PortfolioService(conn, user).getPortfolioStatistics(id);
+                    if (statistics.isEmpty()) {
+                        ctx.status(404).json(Map.of("message", "Portfolio not found."));
+                    } else {
+                        ctx.json(statistics.get());
+                    }
+                }
+            });
+
             config.routes.post("/api/portfolios/{id}/deposit", ctx -> {
                 CurrentUser user = requireUser(ctx);
                 int id = portfolioId(ctx);
