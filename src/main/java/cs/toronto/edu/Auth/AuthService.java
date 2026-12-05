@@ -6,7 +6,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.Optional;
 
-/** Authentication operations shared by the CLI and web UI. */
+
 public class AuthService {
     private final Connection conn;
 
@@ -29,7 +29,7 @@ public class AuthService {
         }
     }
 
-    /** Returns false when a unique account constraint is violated. */
+// false on violation 
     public boolean register(String username, String email, String password) throws SQLException {
         String sql = "INSERT INTO Users (username, email, passwordHash) VALUES (?, ?, ?)";
         try (PreparedStatement stmt = conn.prepareStatement(sql)) {
