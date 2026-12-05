@@ -53,9 +53,12 @@ public final class WebApplication {
     private WebApplication() { }
 
     public static void main(String[] args) {
-        String url = setting("STOCKX_DB_URL", "jdbc:postgresql://127.0.0.1:5433/mydb?connectTimeout=10&socketTimeout=30");
-        String user = setting("STOCKX_DB_USER", "postgres");
-        String password = setting("STOCKX_DB_PASSWORD", "postgres");
+        // String url = setting("STOCKX_DB_URL", "jdbc:postgresql://127.0.0.1:5433/mydb?connectTimeout=10&socketTimeout=30");
+        String url = "jdbc:postgresql://104.155.133.173:5432/mydb?sslmode=disable&connectTimeout=10&socketTimeout=30";
+        // String user = setting("STOCKX_DB_USER", "postgres");
+        String user = "postgres";
+        // String password = setting("STOCKX_DB_PASSWORD", "postgres");
+        String password = "postgres";
         int port = Integer.parseInt(setting("STOCKX_WEB_PORT", "7070"));
         Javalin app = create(() -> DriverManager.getConnection(url, user, password));
         app.start("127.0.0.1", port);
