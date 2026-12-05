@@ -118,3 +118,8 @@ CREATE VIEW allStockDailyInfo AS
     SELECT symbol, timestamp, openAt, high, low, closeAt, volume FROM stockDailyInfo
     UNION ALL
     SELECT symbol, timestamp, openAt, high, low, closeAt, volume FROM newStockDailyInfo;
+
+-------------  Indexes  ------------------------------------------
+
+CREATE INDEX idx_ownsportfolio_user ON ownsPortfolio (userId, email);
+CREATE INDEX idx_ownsstocklist_user ON ownsStocklist (userId, email);
