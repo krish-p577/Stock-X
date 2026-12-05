@@ -20,7 +20,7 @@ public final class DatabaseIntegrationCheck {
                 "jdbc:postgresql://127.0.0.1:5433/mydb?connectTimeout=5&socketTimeout=30");
         String username = System.getenv().getOrDefault("STOCKX_TEST_DB_USER", "postgres");
         String password = System.getenv().getOrDefault("STOCKX_TEST_DB_PASSWORD", "postgres");
-        String schema = "stockx_tui_check_" + UUID.randomUUID().toString().replace("-", "");
+        String schema = "stockx_service_check_" + UUID.randomUUID().toString().replace("-", "");
         try (Connection database = DriverManager.getConnection(url, username, password)) {
             database.setAutoCommit(false);
             try {
@@ -49,6 +49,12 @@ public final class DatabaseIntegrationCheck {
         check(auth.register("alice", "alice@fixture.test", "fixture"), "Register Alice");
         check(auth.register("bob", "bob@fixture.test", "fixture"), "Register Bob");
         check(auth.register("carol", "carol@fixture.test", "fixture"), "Register Carol");
+        Savepoint duplicateUsername = conn.setSavepoint();
+        check(!auth.register("alice", "another@fixture.test", "fixture"), "Duplicate username rejected");
+        conn.rollback(duplicateUsername);
+        Savepoint duplicateEmail = conn.setSavepoint();
+        check(!auth.register("another", "alice@fixture.test", "fixture"), "Duplicate email rejected");
+        conn.rollback(duplicateEmail);
         CurrentUser alice = auth.authenticate("alice", "fixture").orElseThrow();
         CurrentUser bob = auth.authenticate("bob", "fixture").orElseThrow();
         CurrentUser carol = auth.authenticate("carol", "fixture").orElseThrow();

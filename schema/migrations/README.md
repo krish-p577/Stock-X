@@ -3,6 +3,28 @@
 `schema.sql` creates a new database's tables. It does not update existing tables.
 Apply a migration once to an existing database after taking a backup.
 
+## 20261204_unique_accounts.sql
+
+Adds unique username and email constraints so account creation cannot reuse
+either identifier. It also requires a non-null username. The migration checks
+existing rows first and rolls back if usernames or emails conflict; it never
+merges or deletes accounts because their IDs are referenced elsewhere. It is
+safe to rerun.
+
+If it reports duplicates, inspect them before deciding which account to keep:
+
+```sql
+SELECT username, count(*) FROM Users GROUP BY username HAVING count(*) > 1;
+SELECT email, count(*) FROM Users GROUP BY email HAVING count(*) > 1;
+```
+
+From the Stock-X directory in PowerShell:
+
+```powershell
+docker cp .\schema\migrations\20261204_unique_accounts.sql cscc43-postgres:/tmp/stockx_unique_accounts.sql
+docker exec cscc43-postgres psql -U postgres -d mydb -v ON_ERROR_STOP=1 -f /tmp/stockx_unique_accounts.sql
+```
+
 ## 20261204_reviews_content_timestamps.sql
 
 Sets review content to `VARCHAR(4000) NOT NULL` and both timestamps to

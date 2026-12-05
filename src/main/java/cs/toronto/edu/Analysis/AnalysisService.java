@@ -10,7 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.DoubleSupplier;
 
-/** Analysis operations shared by the CLI and TUI. */
+/** Analysis operations shared by the CLI and web UI. */
 public class AnalysisService {
     public record ClosingPrice(LocalDateTime timestamp, Double close) { }
     public record SimulatedPrice(LocalDate date, double close) { }

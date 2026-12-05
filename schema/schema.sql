@@ -1,8 +1,8 @@
 -- check one check two
 CREATE TABLE Users (
     userId INT GENERATED ALWAYS AS IDENTITY,
-    username VARCHAR(100),
-    email VARCHAR(50),
+    username VARCHAR(100) NOT NULL UNIQUE,
+    email VARCHAR(50) NOT NULL UNIQUE,
     passwordHash TEXT NOT NULL,
     PRIMARY KEY(userId, email)
 );

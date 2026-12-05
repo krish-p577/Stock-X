@@ -5,7 +5,7 @@ import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Friendship operations shared by the CLI and TUI. */
+/** Friendship operations shared by the CLI and web UI. */
 public class FriendsService {
     public record FriendRequest(int requesterId, String requesterEmail, String username, Timestamp sentAt) { }
     public record Friend(int userId, String username, String email) { }

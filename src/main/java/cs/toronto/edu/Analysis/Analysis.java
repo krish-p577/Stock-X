@@ -91,7 +91,6 @@ public class Analysis{
         break;
     }
         // find the previous data
-        // TODO:  change to make a graph in TUI
         printHistoricInterval(startTime, endTime, symbol);
     }
 

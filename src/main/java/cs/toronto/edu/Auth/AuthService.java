@@ -6,7 +6,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.Optional;
 
-/** Authentication operations shared by the CLI and TUI. */
+/** Authentication operations shared by the CLI and web UI. */
 public class AuthService {
     private final Connection conn;
 

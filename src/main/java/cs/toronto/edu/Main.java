@@ -17,15 +17,14 @@ import cs.toronto.edu.Stocklist.StocklistMenu;
 import cs.toronto.edu.web.WebApplication;
 
 public class Main {
-    enum LaunchMode { TUI, CLI, WEB, HELP }
+    enum LaunchMode { CLI, WEB, HELP }
 
-    private static final String USAGE = "Usage: Stock-X [--web | --tui | --cli | --help] (default: --tui)";
+    private static final String USAGE = "Usage: Stock-X [--web | --cli | --help] (default: --web)";
 
     static LaunchMode launchMode(String[] args) {
-        if (args.length == 0) return LaunchMode.TUI;
+        if (args.length == 0) return LaunchMode.WEB;
         if (args.length != 1) throw new IllegalArgumentException("Choose one launch mode.");
         return switch (args[0]) {
-            case "--tui" -> LaunchMode.TUI;
             case "--cli" -> LaunchMode.CLI;
             case "--web" -> LaunchMode.WEB;
             case "--help", "-h" -> LaunchMode.HELP;
@@ -45,7 +44,6 @@ public class Main {
         }
         switch (mode) {
             case HELP -> System.out.println(USAGE);
-            case TUI -> runTui();
             case CLI -> runCli();
             case WEB -> WebApplication.main(new String[0]);
         }
@@ -75,16 +73,6 @@ public class Main {
             System.out.println("Disconnected from the database");
         } catch (Exception e) {
             e.printStackTrace();
-            System.exit(1);
-        }
-    }
-
-    private static void runTui() {
-        try (Connection conn = DriverManager.getConnection(
-                "jdbc:postgresql://127.0.0.1:5433/mydb?connectTimeout=10&socketTimeout=30", "postgres", "postgres")) {
-            new cs.toronto.edu.tui.TuiApplication(conn).run();
-        } catch (Exception e) {
-            System.err.println("Unable to run Stock-X TUI: " + e.getMessage());
             System.exit(1);
         }
     }

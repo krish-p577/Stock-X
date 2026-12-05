@@ -16,6 +16,7 @@ import java.net.http.HttpResponse;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.LocalDateTime;
 import java.util.HashMap;
@@ -74,6 +75,8 @@ public class WebApplicationTest extends TestCase {
         assertEquals(400, send(newUser, "POST", "/api/accounts", "{\"username\":\"\",\"email\":\"new@fixture.test\",\"password\":\"fixture\"}").statusCode());
         assertEquals(400, send(newUser, "POST", "/api/accounts", "{\"username\":\"new\",\"email\":\"new@fixture.test\",\"password\":\" \"}").statusCode());
         assertEquals(201, send(newUser, "POST", "/api/accounts", "{\"username\":\" new \",\"email\":\"new@fixture.test\",\"password\":\"fixture\"}").statusCode());
+        assertEquals(409, send(newUser, "POST", "/api/accounts", "{\"username\":\"new\",\"email\":\"other@fixture.test\",\"password\":\"fixture\"}").statusCode());
+        assertEquals(409, send(newUser, "POST", "/api/accounts", "{\"username\":\"other\",\"email\":\"new@fixture.test\",\"password\":\"fixture\"}").statusCode());
         assertEquals(401, send(newUser, "GET", "/api/session", null).statusCode());
         assertEquals(401, send(newUser, "POST", "/api/session", "{\"username\":\"new\",\"password\":\"wrong\"}").statusCode());
         assertEquals(200, send(newUser, "POST", "/api/session", "{\"username\":\"new\",\"password\":\"fixture\"}").statusCode());
@@ -325,8 +328,11 @@ public class WebApplicationTest extends TestCase {
             });
         }
 
-        int update(String sql, Map<Integer, Object> params) {
+        int update(String sql, Map<Integer, Object> params) throws SQLException {
             if (sql.startsWith("INSERT INTO Users (username, email, passwordHash)")) {
+                if (params.get(1).equals(registeredUsername) || params.get(2).equals(registeredEmail)) {
+                    throw new SQLException("duplicate", "23505");
+                }
                 registeredUsername = (String) params.get(1);
                 registeredEmail = (String) params.get(2);
                 registeredPassword = (String) params.get(3);
