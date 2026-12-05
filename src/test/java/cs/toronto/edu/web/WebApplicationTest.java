@@ -69,6 +69,18 @@ public class WebApplicationTest extends TestCase {
         assertEquals("Every connection should close", database.opens.get(), database.closes.get());
     }
 
+    public void testAccountCreationThenSignIn() throws Exception {
+        HttpClient newUser = browser();
+        assertEquals(400, send(newUser, "POST", "/api/accounts", "{\"username\":\"\",\"email\":\"new@fixture.test\",\"password\":\"fixture\"}").statusCode());
+        assertEquals(400, send(newUser, "POST", "/api/accounts", "{\"username\":\"new\",\"email\":\"new@fixture.test\",\"password\":\" \"}").statusCode());
+        assertEquals(201, send(newUser, "POST", "/api/accounts", "{\"username\":\" new \",\"email\":\"new@fixture.test\",\"password\":\"fixture\"}").statusCode());
+        assertEquals(401, send(newUser, "GET", "/api/session", null).statusCode());
+        assertEquals(401, send(newUser, "POST", "/api/session", "{\"username\":\"new\",\"password\":\"wrong\"}").statusCode());
+        assertEquals(200, send(newUser, "POST", "/api/session", "{\"username\":\"new\",\"password\":\"fixture\"}").statusCode());
+        assertTrue(send(newUser, "GET", "/api/session", null).body().contains("new"));
+        assertEquals(database.opens.get(), database.closes.get());
+    }
+
     public void testPortfolioActionsUseServiceRules() throws Exception {
         HttpClient alice = browser();
         HttpClient bob = browser();
@@ -275,6 +287,9 @@ public class WebApplicationTest extends TestCase {
         boolean listPublic;
         boolean sharedWithBob;
         String friendshipStatus;
+        String registeredUsername;
+        String registeredEmail;
+        String registeredPassword;
         String listName;
         int listShares;
         Map<Integer, String> reviews = new LinkedHashMap<>();
@@ -311,6 +326,12 @@ public class WebApplicationTest extends TestCase {
         }
 
         int update(String sql, Map<Integer, Object> params) {
+            if (sql.startsWith("INSERT INTO Users (username, email, passwordHash)")) {
+                registeredUsername = (String) params.get(1);
+                registeredEmail = (String) params.get(2);
+                registeredPassword = (String) params.get(3);
+                return 1;
+            }
             if (sql.startsWith("INSERT INTO Friends")) {
                 if (friendshipStatus != null && !"declined".equals(friendshipStatus)) return 0;
                 friendshipStatus = "pending";
@@ -427,6 +448,9 @@ public class WebApplicationTest extends TestCase {
                 String name = (String) params.get(1);
                 if ("fixture".equals(params.get(2)) && ("alice".equals(name) || "bob".equals(name))) {
                     rows.add(Map.of("userId", "alice".equals(name) ? 1 : 2, "email", name + "@fixture.test", "username", name));
+                } else if (registeredUsername != null && registeredUsername.equals(name)
+                        && registeredPassword.equals(params.get(2))) {
+                    rows.add(Map.of("userId", 3, "email", registeredEmail, "username", registeredUsername));
                 }
             } else if (sql.startsWith("SELECT userId, email, username FROM Users")) {
                 if ("bob".equals(params.get(1))) rows.add(Map.of("userId", 2, "email", "bob@fixture.test", "username", "bob"));

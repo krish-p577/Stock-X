@@ -19,6 +19,21 @@
         <input id="password" name="password" type="password" autocomplete="current-password" required>
         <button type="submit">Sign in</button>
       </form>
+      <button id="open-registration" type="button">Create account</button>
+    </section>
+
+    <section id="registration-view" class="panel login-panel" hidden aria-labelledby="registration-title">
+      <h1 id="registration-title">Create account</h1>
+      <form id="registration-form">
+        <label for="registration-username">Username</label>
+        <input id="registration-username" maxlength="100" autocomplete="username" required>
+        <label for="registration-email">Email</label>
+        <input id="registration-email" type="email" maxlength="50" autocomplete="email" required>
+        <label for="registration-password">Password</label>
+        <input id="registration-password" type="password" autocomplete="new-password" required>
+        <button type="submit">Create account</button>
+      </form>
+      <button id="back-to-login" type="button">Back to sign in</button>
     </section>
 
     <section id="portfolio-view" hidden aria-labelledby="portfolio-title">

@@ -30,6 +30,7 @@ public final class WebApplication {
     }
 
     private record LoginInput(String username, String password) { }
+    private record RegistrationInput(String username, String email, String password) { }
     private record NameInput(String name) { }
     private record AmountInput(String amount) { }
     private record TransferInput(Integer toId, String amount) { }
@@ -69,6 +70,25 @@ public final class WebApplication {
     static Javalin create(Connections connections) {
         return Javalin.create(config -> {
             config.staticFiles.add("/web", Location.CLASSPATH);
+
+            config.routes.post("/api/accounts", ctx -> {
+                RegistrationInput input = ctx.bodyAsClass(RegistrationInput.class);
+                String username = input == null || input.username() == null ? "" : input.username().trim();
+                String email = input == null || input.email() == null ? "" : input.email().trim();
+                String password = input == null || input.password() == null ? "" : input.password().trim();
+                if (username.isEmpty() || username.length() > 100 || email.isEmpty()
+                        || email.length() > 50 || password.isEmpty()) {
+                    badRequest(ctx, "Enter a username, email, and password within the field limits.");
+                    return;
+                }
+                try (Connection conn = connections.open()) {
+                    if (new AuthService(conn).register(username, email, password)) {
+                        ctx.status(201).json(Map.of("message", "Account created. You can now sign in."));
+                    } else {
+                        ctx.status(409).json(Map.of("message", "Account already exists."));
+                    }
+                }
+            });
 
             config.routes.post("/api/session", ctx -> {
                 var previous = ctx.req().getSession(false);

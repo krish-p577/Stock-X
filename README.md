@@ -3,7 +3,7 @@
 ### Web UI preview
 
 The web UI reuses the existing authentication, portfolio, and stock services. It
-supports sign in, sign out, portfolio creation and browsing, cash deposits,
+supports account creation, sign in, sign out, portfolio creation and browsing, cash deposits,
 withdrawals and transfers, buying or selling shares, looking up the latest stock
 quote, recording daily stock data, and browsing owned, shared, and public
 stocklists. For lists you own, you can create or delete a list, add or remove
@@ -26,7 +26,7 @@ directory:
 mvn compile exec:java "-Dexec.mainClass=cs.toronto.edu.Main" "-Dexec.args=--web"
 ```
 
-Open `http://127.0.0.1:7070` in a browser and sign in with an existing account.
+Open `http://127.0.0.1:7070` in a browser and sign in or create an account.
 After changing Java routes or rebuilding, stop the running web server with Ctrl+C
 and start it again. Maven does not hot reload the server's classes; an older
 process on port 7070 will keep serving its original routes.

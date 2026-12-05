@@ -27,10 +27,12 @@ function showSignedOut() {
   $('stocklist-view').hidden = true;
   $('friends-view').hidden = true;
   $('analysis-view').hidden = true;
+  $('registration-view').hidden = true;
   $('login-view').hidden = false;
 }
 function showSignedIn() {
   $('login-view').hidden = true;
+  $('registration-view').hidden = true;
   $('portfolio-view').hidden = false;
   $('stock-view').hidden = true;
   $('stocklist-view').hidden = true;
@@ -125,6 +127,37 @@ $('login-form').addEventListener('submit', async event => {
     $('password').value = '';
     showSignedIn();
     await loadPortfolios();
+  } catch (error) { handleError(error); }
+  finally { button.disabled = false; }
+});
+$('open-registration').addEventListener('click', () => {
+  $('login-view').hidden = true;
+  $('registration-view').hidden = false;
+  message();
+  $('registration-username').focus();
+});
+$('back-to-login').addEventListener('click', () => {
+  $('registration-view').hidden = true;
+  $('login-view').hidden = false;
+  message();
+});
+$('registration-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  const button = event.submitter;
+  button.disabled = true;
+  message();
+  const username = $('registration-username').value.trim();
+  try {
+    const result = await api('/api/accounts', {method: 'POST', body: JSON.stringify({
+      username, email: $('registration-email').value.trim(),
+      password: $('registration-password').value.trim()
+    })});
+    event.currentTarget.reset();
+    $('username').value = username;
+    $('registration-view').hidden = true;
+    $('login-view').hidden = false;
+    message(result.message);
+    $('password').focus();
   } catch (error) { handleError(error); }
   finally { button.disabled = false; }
 });
