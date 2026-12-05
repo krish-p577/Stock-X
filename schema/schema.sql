@@ -123,3 +123,15 @@ CREATE VIEW allStockDailyInfo AS
 
 CREATE INDEX idx_ownsportfolio_user ON ownsPortfolio (userId, email);
 CREATE INDEX idx_ownsstocklist_user ON ownsStocklist (userId, email);
+
+-- Reading a lists reviews
+
+CREATE INDEX idx_reviews_list ON Reviews (stocklistId, createdAt);
+
+-- Shares and deleting lists
+
+CREATE INDEX idx_canview_list ON canViewStocklist (stocklistId);
+
+-- Friend requests
+
+CREATE INDEX idx_friends_receiver ON Friends (receiverId, receiverEmail, status);
